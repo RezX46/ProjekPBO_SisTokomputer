@@ -9,16 +9,16 @@ public class Casing extends PCPart {
     }
 
     public Casing(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, int includedFans) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
         this.includedFans = Math.max(0, includedFans);
     }
 
     public Casing(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, ArrayList<String> supportedFormFactors, int includedFans) {
-        this(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths,
+        this(id, name, condition, sellingPrice, costPrice, stock,
                 tdpWatt, includedFans);
         setSupportedFormFactors(supportedFormFactors);
     }

@@ -7,9 +7,9 @@ public class Peripheral extends Product {
     }
 
     public Peripheral(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             String peripheralType, String connectionType) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths);
+        super(id, name, condition, sellingPrice, costPrice, stock);
         this.peripheralType = peripheralType;
         this.connectionType = connectionType;
     }

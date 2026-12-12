@@ -11,8 +11,7 @@ public class TesDatabase {
 
         ProductDAO productDAO = new ProductDAO();
         Laptop laptop = new Laptop(0, "Laptop Gaming RTX 4060", ProductCondition.BARU,
-                15000000, 13000000, 5, 12,
-                "i7", "16GB", "SSD 512GB", "RTX 4060", 15.6);
+                15000000, 13000000, 5);
 
         if (!productDAO.insert(laptop)) {
             System.out.println("Gagal insert: " + productDAO.getErrorMessage());

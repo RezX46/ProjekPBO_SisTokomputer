@@ -8,9 +8,9 @@ public class PSU extends PCPart {
     }
 
     public PSU(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int wattage, String efficiency) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, wattage);
+        super(id, name, condition, sellingPrice, costPrice, stock, wattage);
         setEfficiency(efficiency);
     }
 

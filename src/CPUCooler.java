@@ -8,15 +8,15 @@ public class CPUCooler extends PCPart {
     }
 
     public CPUCooler(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int coolingCapacityTdp) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, coolingCapacityTdp);
+        super(id, name, condition, sellingPrice, costPrice, stock, coolingCapacityTdp);
     }
 
     public CPUCooler(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int coolingCapacityTdp, ArrayList<String> supportedSockets) {
-        this(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths,
+        this(id, name, condition, sellingPrice, costPrice, stock,
                 coolingCapacityTdp);
         setSupportedSockets(supportedSockets);
     }

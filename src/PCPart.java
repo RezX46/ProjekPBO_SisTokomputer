@@ -9,9 +9,9 @@ public abstract class PCPart extends Product implements CompatiblePart {
     }
 
     public PCPart(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths);
+        super(id, name, condition, sellingPrice, costPrice, stock);
         this.tdpWatt = Math.max(0, tdpWatt);
     }
 

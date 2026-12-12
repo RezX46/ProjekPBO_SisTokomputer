@@ -8,9 +8,9 @@ public class CPU extends PCPart {
     }
 
     public CPU(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, String socket) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
         setSocket(socket);
     }
 

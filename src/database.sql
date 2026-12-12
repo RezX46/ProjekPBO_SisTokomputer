@@ -20,15 +20,8 @@ CREATE TABLE IF NOT EXISTS products (
     selling_price DECIMAL(15,2) NOT NULL,
     cost_price DECIMAL(15,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
-    warranty_months INT NOT NULL DEFAULT 0,
     discount_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
     active BOOLEAN NOT NULL DEFAULT TRUE,
-    -- Laptop
-    cpu_spec VARCHAR(100),
-    ram_spec VARCHAR(100),
-    storage_spec VARCHAR(100),
-    gpu_spec VARCHAR(100),
-    screen_size DECIMAL(4,1),
     -- PC Pre-built
     spec_description VARCHAR(255),
     case_info VARCHAR(100),

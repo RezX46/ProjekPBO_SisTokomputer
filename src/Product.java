@@ -6,7 +6,6 @@ public abstract class Product implements Discountable {
     protected double sellingPrice;
     protected double costPrice;
     protected int stock;
-    protected int warrantyMonths;
     protected double discountPercent;
     protected boolean active;
 
@@ -16,14 +15,13 @@ public abstract class Product implements Discountable {
     }
 
     public Product(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths) {
+            double sellingPrice, double costPrice, int stock) {
         this.id = id;
         this.name = name;
         this.condition = (condition != null) ? condition : ProductCondition.BARU;
         this.sellingPrice = Math.max(0, sellingPrice);
         this.costPrice = Math.max(0, costPrice);
         this.stock = Math.max(0, stock);
-        this.warrantyMonths = Math.max(0, warrantyMonths);
         this.discountPercent = 0;
         this.active = true;
     }
@@ -100,14 +98,6 @@ public abstract class Product implements Discountable {
 
     public void setStock(int stock) {
         this.stock = Math.max(0, stock);
-    }
-
-    public int getWarrantyMonths() {
-        return warrantyMonths;
-    }
-
-    public void setWarrantyMonths(int warrantyMonths) {
-        this.warrantyMonths = Math.max(0, warrantyMonths);
     }
 
     @Override

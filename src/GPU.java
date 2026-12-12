@@ -9,9 +9,9 @@ public class GPU extends PCPart {
     }
 
     public GPU(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, String gpuChipset, int vramGB) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
         setGpuChipset(gpuChipset);
         this.vramGB = Math.max(0, vramGB);
     }

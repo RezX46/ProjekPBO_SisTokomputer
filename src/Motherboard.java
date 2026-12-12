@@ -10,16 +10,16 @@ public class Motherboard extends PCPart {
     }
 
     public Motherboard(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
     }
 
     public Motherboard(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, ArrayList<String> supportedSockets,
             ArrayList<String> supportedRamTypes, ArrayList<String> supportedFormFactors) {
-        this(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        this(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
         setSupportedSockets(supportedSockets);
         setSupportedRamTypes(supportedRamTypes);
         setSupportedFormFactors(supportedFormFactors);

@@ -10,9 +10,9 @@ public class RAM extends PCPart {
     }
 
     public RAM(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, String ramType, int capacityGB, int speedMHz) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
         setRamType(ramType);
         this.capacityGB = Math.max(0, capacityGB);
         this.speedMHz = Math.max(0, speedMHz);

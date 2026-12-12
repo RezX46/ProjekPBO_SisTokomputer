@@ -10,9 +10,9 @@ public class Storage extends PCPart {
     }
 
     public Storage(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             int tdpWatt, String storageType, String interfaceType, int capacityGB) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths, tdpWatt);
+        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
         setStorageType(storageType);
         setInterfaceType(interfaceType);
         this.capacityGB = Math.max(0, capacityGB);

@@ -8,9 +8,9 @@ public class PrebuiltPC extends Product {
     }
 
     public PrebuiltPC(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock, int warrantyMonths,
+            double sellingPrice, double costPrice, int stock,
             String specDescription, String caseInfo, String psuInfo) {
-        super(id, name, condition, sellingPrice, costPrice, stock, warrantyMonths);
+        super(id, name, condition, sellingPrice, costPrice, stock);
         this.specDescription = specDescription;
         this.caseInfo = caseInfo;
         this.psuInfo = psuInfo;
