@@ -1,17 +1,14 @@
 import java.util.ArrayList;
 
 public class PSU extends PCPart {
-    private String efficiency;
 
     public PSU() {
         super();
     }
 
-    public PSU(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int wattage, String efficiency) {
-        super(id, name, condition, sellingPrice, costPrice, stock, wattage);
-        setEfficiency(efficiency);
+    public PSU(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int wattage) {
+        super(id, name, description, condition, sellingPrice, costPrice, stock, wattage);
     }
 
     @Override
@@ -21,16 +18,14 @@ public class PSU extends PCPart {
 
     @Override
     public String getSpecSummary() {
-        return name + " | " + getTdpWatt() + "W | " + efficiency;
+        String base = name + " | " + getTdpWatt() + "W";
+        return description.isEmpty() ? base : base + " | " + description;
     }
 
     @Override
     public ArrayList<String> getCompatibilitySpecs() {
         ArrayList<String> specs = new ArrayList<>();
         specs.add("wattage=" + getTdpWatt());
-        if (efficiency != null && !efficiency.trim().isEmpty()) {
-            specs.add("efficiency=" + efficiency.trim());
-        }
         return specs;
     }
 
@@ -40,17 +35,5 @@ public class PSU extends PCPart {
 
     public void setWattage(int wattage) {
         setTdpWatt(wattage);
-    }
-
-    public String getEfficiency() {
-        return efficiency;
-    }
-
-    public void setEfficiency(String efficiency) {
-        if (efficiency == null) {
-            this.efficiency = "";
-        } else {
-            this.efficiency = efficiency.trim();
-        }
     }
 }

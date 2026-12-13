@@ -10,8 +10,8 @@ public class TesDatabase {
         System.out.println("Login berhasil: " + user);
 
         ProductDAO productDAO = new ProductDAO();
-        Laptop laptop = new Laptop(0, "Laptop Gaming RTX 4060", ProductCondition.BARU,
-                15000000, 13000000, 5);
+        Laptop laptop = new Laptop(0, "Laptop Gaming RTX 4060", "i7, 16GB RAM, SSD 512GB, 15.6 inch",
+                "BARU", 15000000, 13000000, 5);
 
         if (!productDAO.insert(laptop)) {
             System.out.println("Gagal insert: " + productDAO.getErrorMessage());

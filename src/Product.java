@@ -2,7 +2,8 @@
 public abstract class Product implements Discountable {
     protected int id;
     protected String name;
-    protected ProductCondition condition;
+    protected String description;
+    protected String condition; // "BARU" atau "BEKAS"
     protected double sellingPrice;
     protected double costPrice;
     protected int stock;
@@ -10,15 +11,17 @@ public abstract class Product implements Discountable {
     protected boolean active;
 
     public Product() {
-        this.condition = ProductCondition.BARU;
+        this.description = "";
+        this.condition = "BARU";
         this.active = true;
     }
 
-    public Product(int id, String name, ProductCondition condition,
+    public Product(int id, String name, String description, String condition,
             double sellingPrice, double costPrice, int stock) {
         this.id = id;
         this.name = name;
-        this.condition = (condition != null) ? condition : ProductCondition.BARU;
+        setDescription(description);
+        setCondition(condition);
         this.sellingPrice = Math.max(0, sellingPrice);
         this.costPrice = Math.max(0, costPrice);
         this.stock = Math.max(0, stock);
@@ -28,7 +31,12 @@ public abstract class Product implements Discountable {
 
     public abstract String getCategory();
 
-    public abstract String getSpecSummary();
+    public String getSpecSummary() {
+        if (description != null && !description.isEmpty()) {
+            return name + " | " + description;
+        }
+        return name + " [" + condition + "]";
+    }
 
     @Override
     public double calculateFinalPrice() {
@@ -66,14 +74,28 @@ public abstract class Product implements Discountable {
         this.name = name;
     }
 
-    public ProductCondition getCondition() {
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = (description == null) ? "" : description.trim();
+    }
+
+    public String getCondition() {
         return condition;
     }
 
-    public void setCondition(ProductCondition condition) {
-        if (condition != null) {
-            this.condition = condition;
+    public void setCondition(String condition) {
+        if (condition != null && condition.trim().equalsIgnoreCase("BEKAS")) {
+            this.condition = "BEKAS";
+        } else {
+            this.condition = "BARU";
         }
+    }
+
+    public boolean isUsed() {
+        return "BEKAS".equals(this.condition);
     }
 
     public double getSellingPrice() {
@@ -126,6 +148,6 @@ public abstract class Product implements Discountable {
 
     @Override
     public String toString() {
-        return name + " [" + condition.getLabel() + "] - Rp" + String.format("%,.0f", calculateFinalPrice());
+        return name + " [" + condition + "] - Rp" + String.format("%,.0f", calculateFinalPrice());
     }
 }

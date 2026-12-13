@@ -8,10 +8,9 @@ public abstract class PCPart extends Product implements CompatiblePart {
         super();
     }
 
-    public PCPart(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int tdpWatt) {
-        super(id, name, condition, sellingPrice, costPrice, stock);
+    public PCPart(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int tdpWatt) {
+        super(id, name, description, condition, sellingPrice, costPrice, stock);
         this.tdpWatt = Math.max(0, tdpWatt);
     }
 
@@ -29,7 +28,6 @@ public abstract class PCPart extends Product implements CompatiblePart {
         this.tdpWatt = Math.max(0, tdpWatt);
     }
 
-    // belum selesai
     @Override
     public ArrayList<String> getCompatibilitySpecs() {
         return new ArrayList<>();

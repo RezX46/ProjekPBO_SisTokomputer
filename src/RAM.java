@@ -2,20 +2,16 @@ import java.util.ArrayList;
 
 public class RAM extends PCPart {
     private String ramType;
-    private int capacityGB;
-    private int speedMHz;
 
     public RAM() {
         super();
     }
 
-    public RAM(int id, String name, ProductCondition condition,
+    public RAM(int id, String name, String description, String condition,
             double sellingPrice, double costPrice, int stock,
-            int tdpWatt, String ramType, int capacityGB, int speedMHz) {
-        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
+            int tdpWatt, String ramType) {
+        super(id, name, description, condition, sellingPrice, costPrice, stock, tdpWatt);
         setRamType(ramType);
-        this.capacityGB = Math.max(0, capacityGB);
-        this.speedMHz = Math.max(0, speedMHz);
     }
 
     @Override
@@ -25,7 +21,8 @@ public class RAM extends PCPart {
 
     @Override
     public String getSpecSummary() {
-        return name + " | " + ramType + " " + capacityGB + "GB " + speedMHz + "MHz";
+        String base = name + " | " + ramType;
+        return description.isEmpty() ? base : base + " | " + description;
     }
 
     @Override
@@ -34,8 +31,6 @@ public class RAM extends PCPart {
         if (ramType != null && !ramType.trim().isEmpty()) {
             specs.add("ramtype=" + ramType.trim());
         }
-        specs.add("capacitygb=" + capacityGB);
-        specs.add("speedmhz=" + speedMHz);
         specs.add("tdp=" + getTdpWatt());
         return specs;
     }
@@ -45,26 +40,6 @@ public class RAM extends PCPart {
     }
 
     public void setRamType(String ramType) {
-        if (ramType == null) {
-            this.ramType = "";
-        } else {
-            this.ramType = ramType.trim().toUpperCase();
-        }
-    }
-
-    public int getCapacityGB() {
-        return capacityGB;
-    }
-
-    public void setCapacityGB(int capacityGB) {
-        this.capacityGB = Math.max(0, capacityGB);
-    }
-
-    public int getSpeedMHz() {
-        return speedMHz;
-    }
-
-    public void setSpeedMHz(int speedMHz) {
-        this.speedMHz = Math.max(0, speedMHz);
+        this.ramType = (ramType == null) ? "" : ramType.trim().toUpperCase();
     }
 }

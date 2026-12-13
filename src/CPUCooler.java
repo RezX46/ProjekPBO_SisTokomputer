@@ -7,17 +7,15 @@ public class CPUCooler extends PCPart {
         super();
     }
 
-    public CPUCooler(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int coolingCapacityTdp) {
-        super(id, name, condition, sellingPrice, costPrice, stock, coolingCapacityTdp);
+    public CPUCooler(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int coolingCapacityTdp) {
+        super(id, name, description, condition, sellingPrice, costPrice, stock, coolingCapacityTdp);
     }
 
-    public CPUCooler(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int coolingCapacityTdp, ArrayList<String> supportedSockets) {
-        this(id, name, condition, sellingPrice, costPrice, stock,
-                coolingCapacityTdp);
+    public CPUCooler(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int coolingCapacityTdp,
+            ArrayList<String> supportedSockets) {
+        this(id, name, description, condition, sellingPrice, costPrice, stock, coolingCapacityTdp);
         setSupportedSockets(supportedSockets);
     }
 
@@ -28,16 +26,15 @@ public class CPUCooler extends PCPart {
 
     @Override
     public String getSpecSummary() {
-        return name + " | Socket " + supportedSockets + " | Kapasitas " + getTdpWatt() + "W";
+        String base = name + " | Socket " + supportedSockets + " | Kapasitas " + getTdpWatt() + "W";
+        return description.isEmpty() ? base : base + " | " + description;
     }
 
     @Override
     public ArrayList<String> getCompatibilitySpecs() {
         ArrayList<String> specs = new ArrayList<>();
         for (String socket : supportedSockets) {
-            if (socket != null && !socket.trim().isEmpty()) {
-                specs.add("socket=" + socket.trim());
-            }
+            specs.add("socket=" + socket);
         }
         specs.add("coolingtdp=" + getTdpWatt());
         return specs;

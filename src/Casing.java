@@ -2,24 +2,20 @@ import java.util.ArrayList;
 
 public class Casing extends PCPart {
     private final ArrayList<String> supportedFormFactors = new ArrayList<>();
-    private int includedFans;
 
     public Casing() {
         super();
     }
 
-    public Casing(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int tdpWatt, int includedFans) {
-        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
-        this.includedFans = Math.max(0, includedFans);
+    public Casing(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int tdpWatt) {
+        super(id, name, description, condition, sellingPrice, costPrice, stock, tdpWatt);
     }
 
-    public Casing(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int tdpWatt, ArrayList<String> supportedFormFactors, int includedFans) {
-        this(id, name, condition, sellingPrice, costPrice, stock,
-                tdpWatt, includedFans);
+    public Casing(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int tdpWatt,
+            ArrayList<String> supportedFormFactors) {
+        this(id, name, description, condition, sellingPrice, costPrice, stock, tdpWatt);
         setSupportedFormFactors(supportedFormFactors);
     }
 
@@ -30,18 +26,16 @@ public class Casing extends PCPart {
 
     @Override
     public String getSpecSummary() {
-        return name + " | Form Factor " + supportedFormFactors + " | Fan " + includedFans;
+        String base = name + " | Form Factor " + supportedFormFactors;
+        return description.isEmpty() ? base : base + " | " + description;
     }
 
     @Override
     public ArrayList<String> getCompatibilitySpecs() {
         ArrayList<String> specs = new ArrayList<>();
         for (String formFactor : supportedFormFactors) {
-            if (formFactor != null && !formFactor.trim().isEmpty()) {
-                specs.add("formfactor=" + formFactor.trim());
-            }
+            specs.add("formfactor=" + formFactor);
         }
-        specs.add("includedfans=" + includedFans);
         return specs;
     }
 
@@ -65,13 +59,5 @@ public class Casing extends PCPart {
                 supportedFormFactors.add(normalized);
             }
         }
-    }
-
-    public int getIncludedFans() {
-        return includedFans;
-    }
-
-    public void setIncludedFans(int includedFans) {
-        this.includedFans = Math.max(0, includedFans);
     }
 }

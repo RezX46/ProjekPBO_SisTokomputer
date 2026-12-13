@@ -7,10 +7,10 @@ public class CPU extends PCPart {
         super();
     }
 
-    public CPU(int id, String name, ProductCondition condition,
+    public CPU(int id, String name, String description, String condition,
             double sellingPrice, double costPrice, int stock,
             int tdpWatt, String socket) {
-        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
+        super(id, name, description, condition, sellingPrice, costPrice, stock, tdpWatt);
         setSocket(socket);
     }
 
@@ -21,7 +21,8 @@ public class CPU extends PCPart {
 
     @Override
     public String getSpecSummary() {
-        return name + " | Socket " + socket + " | TDP " + getTdpWatt() + "W";
+        String base = name + " | Socket " + socket + " | TDP " + getTdpWatt() + "W";
+        return description.isEmpty() ? base : base + " | " + description;
     }
 
     @Override
@@ -39,10 +40,6 @@ public class CPU extends PCPart {
     }
 
     public void setSocket(String socket) {
-        if (socket == null) {
-            this.socket = "";
-        } else {
-            this.socket = socket.trim().toUpperCase();
-        }
+        this.socket = (socket == null) ? "" : socket.trim().toUpperCase();
     }
 }

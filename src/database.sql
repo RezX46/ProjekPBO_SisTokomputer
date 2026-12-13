@@ -16,20 +16,14 @@ CREATE TABLE IF NOT EXISTS products (
     id INT AUTO_INCREMENT PRIMARY KEY,
     category ENUM('LAPTOP','PREBUILT','PERIPHERAL','PC_PART') NOT NULL,
     name VARCHAR(150) NOT NULL,
+    description TEXT,
     item_condition ENUM('BARU','BEKAS') NOT NULL DEFAULT 'BARU',
     selling_price DECIMAL(15,2) NOT NULL,
     cost_price DECIMAL(15,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
     discount_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
     active BOOLEAN NOT NULL DEFAULT TRUE,
-    -- PC Pre-built
-    spec_description VARCHAR(255),
-    case_info VARCHAR(100),
-    psu_info VARCHAR(100),
-    -- Peripheral
-    peripheral_type VARCHAR(50),
-    connection_type VARCHAR(50),
-    -- PC Part
+    -- Khusus PC Part
     part_type VARCHAR(30),
     tdp_watt INT
 ) ENGINE=InnoDB;

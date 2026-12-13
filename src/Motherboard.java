@@ -9,17 +9,16 @@ public class Motherboard extends PCPart {
         super();
     }
 
-    public Motherboard(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int tdpWatt) {
-        super(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
+    public Motherboard(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int tdpWatt) {
+        super(id, name, description, condition, sellingPrice, costPrice, stock, tdpWatt);
     }
 
-    public Motherboard(int id, String name, ProductCondition condition,
-            double sellingPrice, double costPrice, int stock,
-            int tdpWatt, ArrayList<String> supportedSockets,
-            ArrayList<String> supportedRamTypes, ArrayList<String> supportedFormFactors) {
-        this(id, name, condition, sellingPrice, costPrice, stock, tdpWatt);
+    public Motherboard(int id, String name, String description, String condition,
+            double sellingPrice, double costPrice, int stock, int tdpWatt,
+            ArrayList<String> supportedSockets, ArrayList<String> supportedRamTypes,
+            ArrayList<String> supportedFormFactors) {
+        this(id, name, description, condition, sellingPrice, costPrice, stock, tdpWatt);
         setSupportedSockets(supportedSockets);
         setSupportedRamTypes(supportedRamTypes);
         setSupportedFormFactors(supportedFormFactors);
@@ -32,27 +31,22 @@ public class Motherboard extends PCPart {
 
     @Override
     public String getSpecSummary() {
-        return name + " | Socket " + supportedSockets + " | RAM " + supportedRamTypes
+        String base = name + " | Socket " + supportedSockets + " | RAM " + supportedRamTypes
                 + " | Form Factor " + supportedFormFactors;
+        return description.isEmpty() ? base : base + " | " + description;
     }
 
     @Override
     public ArrayList<String> getCompatibilitySpecs() {
         ArrayList<String> specs = new ArrayList<>();
         for (String socket : supportedSockets) {
-            if (socket != null && !socket.trim().isEmpty()) {
-                specs.add("socket=" + socket.trim());
-            }
+            specs.add("socket=" + socket);
         }
         for (String ramType : supportedRamTypes) {
-            if (ramType != null && !ramType.trim().isEmpty()) {
-                specs.add("ramtype=" + ramType.trim());
-            }
+            specs.add("ramtype=" + ramType);
         }
         for (String formFactor : supportedFormFactors) {
-            if (formFactor != null && !formFactor.trim().isEmpty()) {
-                specs.add("formfactor=" + formFactor.trim());
-            }
+            specs.add("formfactor=" + formFactor);
         }
         specs.add("tdp=" + getTdpWatt());
         return specs;

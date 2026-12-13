@@ -2,10 +2,10 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// CRUD produk: Laptop, PrebuiltPC, Peripheral (PCPart menyusul di Sesi 3)
+// CRUD produk: Laptop, PrebuiltPC, Peripheral (dukungan PCPart menyusul)
 public class ProductDAO implements GenericDAO<Product> {
-    private static final String COLUMNS = "category, name, item_condition, selling_price, cost_price, stock, "
-            + "discount_percent, active, spec_description, case_info, psu_info, peripheral_type, connection_type";
+    private static final String COLUMNS = "category, name, description, item_condition, "
+            + "selling_price, cost_price, stock, discount_percent, active";
 
     private String errorMessage;
 
@@ -18,8 +18,7 @@ public class ProductDAO implements GenericDAO<Product> {
         if (!isSupported(product)) {
             return false;
         }
-        String sql = "INSERT INTO products (" + COLUMNS + ") "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO products (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             fill(stmt, product);
@@ -77,7 +76,7 @@ public class ProductDAO implements GenericDAO<Product> {
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             fill(stmt, product);
-            stmt.setInt(14, product.getId());
+            stmt.setInt(10, product.getId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             errorMessage = e.getMessage();
@@ -108,33 +107,21 @@ public class ProductDAO implements GenericDAO<Product> {
     }
 
     private void fill(PreparedStatement stmt, Product p) throws SQLException {
-        stmt.setString(2, p.getName());
-        stmt.setString(3, p.getCondition().name());
-        stmt.setDouble(4, p.getSellingPrice());
-        stmt.setDouble(5, p.getCostPrice());
-        stmt.setInt(6, p.getStock());
-        stmt.setDouble(7, p.getDiscountPercent());
-        stmt.setBoolean(8, p.isActive());
-
-        // kolom khusus diisi NULL dulu, lalu ditimpa sesuai jenisnya
-        for (int i = 9; i <= 13; i++) {
-            stmt.setNull(i, Types.NULL);
-        }
-
         if (p instanceof Laptop) {
             stmt.setString(1, "LAPTOP");
         } else if (p instanceof PrebuiltPC) {
-            PrebuiltPC pc = (PrebuiltPC) p;
             stmt.setString(1, "PREBUILT");
-            stmt.setString(9, pc.getSpecDescription());
-            stmt.setString(10, pc.getCaseInfo());
-            stmt.setString(11, pc.getPsuInfo());
         } else {
-            Peripheral per = (Peripheral) p;
             stmt.setString(1, "PERIPHERAL");
-            stmt.setString(12, per.getPeripheralType());
-            stmt.setString(13, per.getConnectionType());
         }
+        stmt.setString(2, p.getName());
+        stmt.setString(3, p.getDescription());
+        stmt.setString(4, p.getCondition());
+        stmt.setDouble(5, p.getSellingPrice());
+        stmt.setDouble(6, p.getCostPrice());
+        stmt.setInt(7, p.getStock());
+        stmt.setDouble(8, p.getDiscountPercent());
+        stmt.setBoolean(9, p.isActive());
     }
 
     private Product map(ResultSet rs) throws SQLException {
@@ -144,24 +131,18 @@ public class ProductDAO implements GenericDAO<Product> {
                 p = new Laptop();
                 break;
             case "PREBUILT":
-                PrebuiltPC pc = new PrebuiltPC();
-                pc.setSpecDescription(rs.getString("spec_description"));
-                pc.setCaseInfo(rs.getString("case_info"));
-                pc.setPsuInfo(rs.getString("psu_info"));
-                p = pc;
+                p = new PrebuiltPC();
                 break;
             case "PERIPHERAL":
-                Peripheral per = new Peripheral();
-                per.setPeripheralType(rs.getString("peripheral_type"));
-                per.setConnectionType(rs.getString("connection_type"));
-                p = per;
+                p = new Peripheral();
                 break;
             default:
                 return null;
         }
         p.setId(rs.getInt("id"));
         p.setName(rs.getString("name"));
-        p.setCondition(ProductCondition.valueOf(rs.getString("item_condition")));
+        p.setDescription(rs.getString("description"));
+        p.setCondition(rs.getString("item_condition"));
         p.setSellingPrice(rs.getDouble("selling_price"));
         p.setCostPrice(rs.getDouble("cost_price"));
         p.setStock(rs.getInt("stock"));
