@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 public class CashTransaction {
     public static final String MODAL_AWAL = "MODAL_AWAL";
     public static final String ORDER_INCOME = "ORDER_INCOME";
-    public static final String BUYBACK_EXPENSE = "BUYBACK_EXPENSE";
     public static final String SUPPLIER_RESTOCK = "SUPPLIER_RESTOCK";
 
     private int id;

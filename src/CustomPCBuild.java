@@ -37,7 +37,7 @@ public class CustomPCBuild {
     }
 
     public void setSelectedParts(ArrayList<PCPart> parts) {
-        CompatibilityRuleSupport.validateParts(parts);
+        CompatibilityEngine.validateParts(parts);
         selectedParts.clear();
         selectedParts.addAll(parts);
     }

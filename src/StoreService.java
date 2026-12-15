@@ -12,9 +12,6 @@ public class StoreService {
     private final ProductDAO productDAO = new ProductDAO();
     private final VoucherDAO voucherDAO = new VoucherDAO();
     private final OrderDAO orderDAO = new OrderDAO();
-    private final SupplierDAO supplierDAO = new SupplierDAO();
-    private final SupplierPurchaseDAO purchaseDAO = new SupplierPurchaseDAO();
-    private final BuybackDAO buybackDAO = new BuybackDAO();
     private final CashTransactionDAO cashDAO = new CashTransactionDAO();
     private final CompatibilityEngine compatibilityEngine = new CompatibilityEngine();
 
@@ -144,18 +141,15 @@ public class StoreService {
             String voucherCode = null;
             double discount = 0;
             if (voucher != null) {
-                Voucher fresh = voucherDAO.findByCode(conn, voucher.getCode(), true);
+                Voucher fresh = voucherDAO.findByCode(conn, voucher.getCode(), false);
                 if (fresh == null) {
                     return fail(conn, "Voucher tidak ditemukan.");
                 }
-                String reason = fresh.getInvalidReason(subtotal);
+                String reason = fresh.getInvalidReason();
                 if (reason != null) {
                     return fail(conn, reason);
                 }
                 discount = fresh.calculateDiscount(subtotal);
-                if (!voucherDAO.decrementQuota(conn, fresh.getCode())) {
-                    return fail(conn, "Kuota voucher sudah habis.");
-                }
                 voucherCode = fresh.getCode();
             }
 
@@ -250,134 +244,28 @@ public class StoreService {
         }
     }
 
-    // ================= Jual / Trade-in barang bekas =================
+    // ================= Restock dari Supplier =================
 
-    // Customer mengajukan: wajib ada deskripsi kondisi dan harga tawaran > 0
-    public boolean submitBuyback(BuybackRequest request) {
+    // Restock resmi dari supplier (tanpa objek Supplier, stok supplier dianggap unlimited):
+    // khusus produk BARU, biaya dihitung pakai harga modal (costPrice * quantity),
+    // kas toko berkurang, dan stok produk bertambah.
+    public boolean restockFromSupplier(int productId, int quantity) {
         errorMessage = null;
-        if (request == null) {
-            errorMessage = "Pengajuan tidak valid.";
+        if (quantity <= 0) {
+            errorMessage = "Jumlah restock harus lebih dari 0.";
             return false;
         }
-        if (request.getConditionNotes().isEmpty()) {
-            errorMessage = "Deskripsi kondisi barang wajib diisi.";
+        Product product = productDAO.findById(productId);
+        if (product == null || !product.isActive()) {
+            errorMessage = "Produk tidak ditemukan.";
             return false;
         }
-        if (request.getProposedPrice() <= 0) {
-            errorMessage = "Harga tawaran harus lebih dari 0.";
+        if (product.isUsed()) {
+            errorMessage = "Restock dari supplier hanya berlaku untuk produk kondisi BARU.";
             return false;
-        }
-        if (productDAO.findById(request.getReferenceProductId()) == null) {
-            errorMessage = "Produk acuan tidak ditemukan.";
-            return false;
-        }
-        if (!(userDAO.findById(request.getCustomerId()) instanceof Customer)) {
-            errorMessage = "Customer tidak ditemukan.";
-            return false;
-        }
-        request.setStatus(BuybackRequest.STATUS_MENUNGGU);
-        request.setRejectionReason(null);
-        if (!buybackDAO.insert(request)) {
-            errorMessage = buybackDAO.getErrorMessage();
-            return false;
-        }
-        return true;
-    }
-
-    // Admin menerima: kas berkurang, saldo customer bertambah, dan otomatis dibuat 1 produk [BEKAS] baru
-    public boolean acceptBuyback(int requestId, double sellingPrice) {
-        errorMessage = null;
-        if (sellingPrice <= 0) {
-            errorMessage = "Harga jual harus lebih dari 0.";
-            return false;
-        }
-        Connection conn = null;
-        try {
-            conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false);
-
-            BuybackRequest request = buybackDAO.findById(conn, requestId, true);
-            if (request == null) {
-                return fail(conn, "Pengajuan tidak ditemukan.");
-            }
-            if (!BuybackRequest.STATUS_MENUNGGU.equals(request.getStatus())) {
-                return fail(conn, "Pengajuan ini sudah diproses.");
-            }
-            if (cashDAO.getBalance(conn) < request.getProposedPrice()) {
-                return fail(conn, "Kas toko tidak mencukupi.");
-            }
-            cashDAO.insert(conn, new CashTransaction(CashTransaction.BUYBACK_EXPENSE,
-                    -request.getProposedPrice(), "Buyback #" + requestId));
-            if (!userDAO.addBalance(conn, request.getCustomerId(), request.getProposedPrice())) {
-                return fail(conn, "Customer tidak ditemukan.");
-            }
-            buybackDAO.createUsedProduct(conn, request, sellingPrice);
-            buybackDAO.markAccepted(conn, requestId);
-            conn.commit();
-            return true;
-        } catch (SQLException e) {
-            return fail(conn, e.getMessage());
-        } finally {
-            closeQuietly(conn);
-        }
-    }
-
-    // Admin menolak: alasan wajib diisi dan tampil di riwayat customer
-    public boolean rejectBuyback(int requestId, String reason) {
-        errorMessage = null;
-        if (isBlank(reason)) {
-            errorMessage = "Alasan penolakan wajib diisi.";
-            return false;
-        }
-        Connection conn = null;
-        try {
-            conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false);
-            if (!buybackDAO.markRejected(conn, requestId, reason.trim())) {
-                return fail(conn, "Pengajuan tidak ditemukan atau sudah diproses.");
-            }
-            conn.commit();
-            return true;
-        } catch (SQLException e) {
-            return fail(conn, e.getMessage());
-        } finally {
-            closeQuietly(conn);
-        }
-    }
-
-    // ================= Supplier =================
-
-    // Restock resmi: stok bertambah dan kas berkurang sebesar total pembelian.
-    // unitPrice item yang 0 diisi otomatis dengan harga modal (cost_price) produknya.
-    public boolean restockFromSupplier(SupplierPurchase purchase) {
-        errorMessage = null;
-        if (purchase == null || purchase.getItems().isEmpty()) {
-            errorMessage = "Daftar barang restock masih kosong.";
-            return false;
-        }
-        Supplier supplier = supplierDAO.findById(purchase.getSupplierId());
-        if (supplier == null) {
-            errorMessage = "Supplier tidak ditemukan.";
-            return false;
-        }
-        ArrayList<OrderItem> items = new ArrayList<>();
-        double total = 0;
-        for (OrderItem item : purchase.getItems()) {
-            if (item.getQuantity() <= 0) {
-                errorMessage = "Jumlah beli harus lebih dari 0.";
-                return false;
-            }
-            Product product = productDAO.findById(item.getProductId());
-            if (product == null) {
-                errorMessage = "Produk tidak ditemukan.";
-                return false;
-            }
-            double unitPrice = item.getUnitPrice() > 0 ? item.getUnitPrice() : product.getCostPrice();
-            OrderItem finalItem = new OrderItem(product.getId(), product.getName(), item.getQuantity(), unitPrice);
-            items.add(finalItem);
-            total += finalItem.getSubtotal();
         }
 
+        double total = product.getCostPrice() * quantity;
         Connection conn = null;
         try {
             conn = DatabaseConnection.getConnection();
@@ -386,16 +274,11 @@ public class StoreService {
             if (cashDAO.getBalance(conn) < total) {
                 return fail(conn, "Kas toko tidak mencukupi.");
             }
-            purchase.setItems(items);
-            purchase.setTotalAmount(total);
-            purchase.setDeliveryProgress(100);
-            purchase.setStatus(SupplierPurchase.STATUS_SELESAI);
-            purchaseDAO.insert(conn, purchase);
-            for (OrderItem item : items) {
-                productDAO.addStock(conn, item.getProductId(), item.getQuantity());
+            if (!productDAO.addStock(conn, productId, quantity)) {
+                return fail(conn, "Gagal menambah stok produk.");
             }
             cashDAO.insert(conn, new CashTransaction(CashTransaction.SUPPLIER_RESTOCK, -total,
-                    "Restock #" + purchase.getId() + " dari " + supplier.getName()));
+                    "Restock supplier: " + quantity + "x " + product.getName()));
             conn.commit();
             return true;
         } catch (SQLException e) {

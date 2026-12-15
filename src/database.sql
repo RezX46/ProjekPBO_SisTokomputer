@@ -37,21 +37,11 @@ CREATE TABLE IF NOT EXISTS part_specs (
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS suppliers (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    contact_info VARCHAR(150),
-    supplies_used_items BOOLEAN NOT NULL DEFAULT FALSE
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS vouchers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(30) NOT NULL UNIQUE,
-    discount_type ENUM('PERCENT','FIXED') NOT NULL,
-    discount_value DECIMAL(15,2) NOT NULL,
-    min_purchase DECIMAL(15,2) NOT NULL DEFAULT 0,
-    expiry_date DATE,
-    remaining_quota INT NOT NULL DEFAULT 0,
+    discount_percent DECIMAL(5,2) NOT NULL,
+    expires_at DATETIME,
     active BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB;
 
@@ -81,39 +71,6 @@ CREATE TABLE IF NOT EXISTS order_items (
     FOREIGN KEY (product_id) REFERENCES products(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS supplier_purchases (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    supplier_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    total_amount DECIMAL(15,2) NOT NULL,
-    delivery_progress INT NOT NULL DEFAULT 0,
-    status VARCHAR(30) NOT NULL,
-    FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS supplier_purchase_items (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    purchase_id INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity INT NOT NULL,
-    unit_price DECIMAL(15,2) NOT NULL,
-    FOREIGN KEY (purchase_id) REFERENCES supplier_purchases(id) ON DELETE CASCADE,
-    FOREIGN KEY (product_id) REFERENCES products(id)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS buyback_requests (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    customer_id INT NOT NULL,
-    product_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    condition_notes VARCHAR(255) NOT NULL,
-    proposed_price DECIMAL(15,2) NOT NULL,
-    status ENUM('MENUNGGU','DITERIMA','DITOLAK') NOT NULL DEFAULT 'MENUNGGU',
-    rejection_reason VARCHAR(255),
-    FOREIGN KEY (customer_id) REFERENCES users(id),
-    FOREIGN KEY (product_id) REFERENCES products(id)
-) ENGINE=InnoDB;
-
 -- Kas toko: amount positif = pemasukan, negatif = pengeluaran. Saldo kas = SUM(amount)
 CREATE TABLE IF NOT EXISTS cash_transactions (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -128,17 +85,13 @@ INSERT IGNORE INTO users (username, password, full_name, role, balance) VALUES
 ('admin', 'admin123', 'Admin Toko', 'ADMIN', 0),
 ('budi', 'budi123', 'Budi Santoso', 'CUSTOMER', 5000000);
 
--- Modal awal kas toko (untuk testing buyback dan restock)
+-- Modal awal kas toko (untuk testing restock)
 INSERT IGNORE INTO cash_transactions (id, type, amount, notes)
 VALUES (1, 'MODAL_AWAL', 100000000, 'Modal awal kas toko');
 
-INSERT IGNORE INTO suppliers (id, name, contact_info, supplies_used_items) VALUES
-(1, 'Supplier Hardware Baru', '0812-0000-0001', FALSE),
-(2, 'Supplier Hardware Bekas', '0812-0000-0002', TRUE);
-
-INSERT IGNORE INTO vouchers (code, discount_type, discount_value, min_purchase, expiry_date, remaining_quota, active) VALUES
-('HEMAT10', 'PERCENT', 10, 1000000, '2027-12-31', 100, TRUE),
-('DISKON500K', 'FIXED', 500000, 5000000, '2027-12-31', 50, TRUE);
+INSERT IGNORE INTO vouchers (code, discount_percent, expires_at, active) VALUES
+('HEMAT10', 10, '2027-12-31 23:59:59', TRUE),
+('PROMO20', 20, '2027-12-31 23:59:59', TRUE);
 
 -- Produk non-part
 INSERT IGNORE INTO products (id, category, name, description, item_condition, selling_price, cost_price, stock, discount_percent, active, part_type, tdp_watt) VALUES

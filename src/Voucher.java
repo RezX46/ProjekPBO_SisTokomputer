@@ -1,62 +1,64 @@
-import java.time.LocalDate;
+import java.time.Duration;
+import java.time.LocalDateTime;
 
-// voucher / kode promo yang bisa dipakai saat checkout
+// voucher promo simpel: kode, persentase diskon, dan batas waktu (detik/menit)
 public class Voucher {
-    public static final String PERCENT = "PERCENT";
-    public static final String FIXED = "FIXED";
-
     private int id;
     private String code;
-    private String discountType; // PERCENT atau FIXED
-    private double discountValue;
-    private double minPurchase;
-    private LocalDate expiryDate; // null = tidak ada tanggal kadaluarsa
-    private int remainingQuota;
+    private double discountPercent;
+    private LocalDateTime expiresAt; // null = tanpa batas waktu
     private boolean active;
 
     public Voucher() {
-        this.discountType = PERCENT;
         this.active = true;
     }
 
-    public Voucher(int id, String code, String discountType, double discountValue,
-            double minPurchase, LocalDate expiryDate, int remainingQuota) {
+    public Voucher(int id, String code, double discountPercent, LocalDateTime expiresAt) {
         this.id = id;
         setCode(code);
-        setDiscountType(discountType);
-        setDiscountValue(discountValue);
-        setMinPurchase(minPurchase);
-        this.expiryDate = expiryDate;
-        setRemainingQuota(remainingQuota);
+        setDiscountPercent(discountPercent);
+        this.expiresAt = expiresAt;
         this.active = true;
     }
 
-    // null kalau voucher bisa dipakai, selain itu berisi alasan penolakannya
-    public String getInvalidReason(double subtotal) {
+    // helper cepat durasi 30 atau 60 detik dari sekarang)
+    public static Voucher createWithDuration(String code, double discountPercent, int durationSeconds) {
+        LocalDateTime expiry = durationSeconds > 0 ? LocalDateTime.now().plusSeconds(durationSeconds) : null;
+        return new Voucher(0, code, discountPercent, expiry);
+    }
+
+    public boolean isExpired() {
+        return expiresAt != null && LocalDateTime.now().isAfter(expiresAt);
+    }
+
+    public long getRemainingSeconds() {
+        if (!active || expiresAt == null) {
+            return 0;
+        }
+        long seconds = Duration.between(LocalDateTime.now(), expiresAt).getSeconds();
+        return Math.max(0, seconds);
+    }
+
+    // null jika voucher bisa dipakai, selain itu berisi alasan penolakan
+    public String getInvalidReason() {
         if (!active) {
             return "Voucher tidak aktif.";
         }
-        if (remainingQuota <= 0) {
-            return "Kuota voucher sudah habis.";
-        }
-        if (expiryDate != null && expiryDate.isBefore(LocalDate.now())) {
-            return "Voucher sudah kedaluwarsa.";
-        }
-        if (subtotal < minPurchase) {
-            return "Minimal belanja Rp" + String.format("%,.0f", minPurchase) + " untuk memakai voucher ini.";
+        if (isExpired()) {
+            return "Voucher sudah habis waktunya.";
         }
         return null;
     }
 
-    public boolean isValidFor(double subtotal) {
-        return getInvalidReason(subtotal) == null;
+    public boolean isValid() {
+        return getInvalidReason() == null;
     }
 
     public double calculateDiscount(double subtotal) {
-        if (!isValidFor(subtotal)) {
+        if (!isValid() || subtotal <= 0) {
             return 0;
         }
-        double discount = PERCENT.equals(discountType) ? subtotal * discountValue / 100.0 : discountValue;
+        double discount = subtotal * (discountPercent / 100.0);
         return Math.max(0, Math.min(discount, subtotal));
     }
 
@@ -76,48 +78,26 @@ public class Voucher {
         this.code = (code == null) ? "" : code.trim().toUpperCase();
     }
 
-    public String getDiscountType() {
-        return discountType;
+    public double getDiscountPercent() {
+        return discountPercent;
     }
 
-    public void setDiscountType(String discountType) {
-        if (discountType != null && discountType.trim().equalsIgnoreCase(FIXED)) {
-            this.discountType = FIXED;
+    public void setDiscountPercent(double discountPercent) {
+        if (discountPercent < 0) {
+            this.discountPercent = 0;
+        } else if (discountPercent > 100) {
+            this.discountPercent = 100;
         } else {
-            this.discountType = PERCENT;
+            this.discountPercent = discountPercent;
         }
     }
 
-    public double getDiscountValue() {
-        return discountValue;
+    public LocalDateTime getExpiresAt() {
+        return expiresAt;
     }
 
-    public void setDiscountValue(double discountValue) {
-        this.discountValue = Math.max(0, discountValue);
-    }
-
-    public double getMinPurchase() {
-        return minPurchase;
-    }
-
-    public void setMinPurchase(double minPurchase) {
-        this.minPurchase = Math.max(0, minPurchase);
-    }
-
-    public LocalDate getExpiryDate() {
-        return expiryDate;
-    }
-
-    public void setExpiryDate(LocalDate expiryDate) {
-        this.expiryDate = expiryDate;
-    }
-
-    public int getRemainingQuota() {
-        return remainingQuota;
-    }
-
-    public void setRemainingQuota(int remainingQuota) {
-        this.remainingQuota = Math.max(0, remainingQuota);
+    public void setExpiresAt(LocalDateTime expiresAt) {
+        this.expiresAt = expiresAt;
     }
 
     public boolean isActive() {
@@ -130,9 +110,7 @@ public class Voucher {
 
     @Override
     public String toString() {
-        String value = PERCENT.equals(discountType)
-                ? String.format("%.0f", discountValue) + "%"
-                : "Rp" + String.format("%,.0f", discountValue);
-        return code + " (" + value + ", sisa " + remainingQuota + ")";
+        String status = isValid() ? (expiresAt == null ? "Aktif" : "Sisa " + getRemainingSeconds() + " dtk") : "Habis";
+        return code + " (" + String.format("%.0f", discountPercent) + "% | " + status + ")";
     }
 }

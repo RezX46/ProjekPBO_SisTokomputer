@@ -32,18 +32,8 @@ public class TesSesi4 {
         System.out.println("Admin terima pesanan: " + result);
         System.out.println(orderDAO.findById(order.getId()).generateSimpleReceipt());
 
-        // buyback: Budi menjual CPU bekas, Admin menyetujui
-        BuybackRequest request = new BuybackRequest(budi.getId(), 10, "Bekas 1 tahun, normal", 2000000);
-        if (service.submitBuyback(request) && service.acceptBuyback(request.getId(), 2400000)) {
-            System.out.println("Buyback diterima, produk [BEKAS] baru dibuat.");
-        } else {
-            System.out.println("Buyback gagal: " + service.getErrorMessage());
-        }
-
-        // restock dari supplier 1 (harga 0 = pakai harga modal produk)
-        SupplierPurchase purchase = new SupplierPurchase(1);
-        purchase.addItem(new OrderItem(10, "", 3, 0));
-        System.out.println("Restock: " + (service.restockFromSupplier(purchase) ? "berhasil" : service.getErrorMessage()));
+        // restock 3 unit Ryzen 5 7600 (id 10, kondisi BARU) langsung dari supplier pakai harga modal
+        System.out.println("Restock: " + (service.restockFromSupplier(10, 3) ? "berhasil" : service.getErrorMessage()));
 
         System.out.println("Kas toko  : Rp" + String.format("%,.0f", service.getStoreCashBalance()));
         System.out.println("Pemasukan : Rp" + String.format("%,.0f", service.getTotalIncome()));

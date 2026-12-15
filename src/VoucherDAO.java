@@ -11,8 +11,7 @@ public class VoucherDAO implements GenericDAO<Voucher> {
 
     @Override
     public boolean insert(Voucher voucher) {
-        String sql = "INSERT INTO vouchers (code, discount_type, discount_value, min_purchase, "
-                + "expiry_date, remaining_quota, active) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO vouchers (code, discount_percent, expires_at, active) VALUES (?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             fill(stmt, voucher);
@@ -53,7 +52,6 @@ public class VoucherDAO implements GenericDAO<Voucher> {
         }
     }
 
-    // versi untuk dipakai di dalam transaksi (forUpdate mengunci barisnya)
     public Voucher findByCode(Connection conn, String code, boolean forUpdate) throws SQLException {
         String sql = "SELECT * FROM vouchers WHERE code = ?" + (forUpdate ? " FOR UPDATE" : "");
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -67,7 +65,7 @@ public class VoucherDAO implements GenericDAO<Voucher> {
     @Override
     public List<Voucher> findAll() {
         List<Voucher> list = new ArrayList<>();
-        String sql = "SELECT * FROM vouchers ORDER BY id";
+        String sql = "SELECT * FROM vouchers ORDER BY id DESC";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql);
                 ResultSet rs = stmt.executeQuery()) {
@@ -82,12 +80,11 @@ public class VoucherDAO implements GenericDAO<Voucher> {
 
     @Override
     public boolean update(Voucher voucher) {
-        String sql = "UPDATE vouchers SET code = ?, discount_type = ?, discount_value = ?, min_purchase = ?, "
-                + "expiry_date = ?, remaining_quota = ?, active = ? WHERE id = ?";
+        String sql = "UPDATE vouchers SET code = ?, discount_percent = ?, expires_at = ?, active = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             fill(stmt, voucher);
-            stmt.setInt(8, voucher.getId());
+            stmt.setInt(5, voucher.getId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             errorMessage = e.getMessage();
@@ -95,7 +92,7 @@ public class VoucherDAO implements GenericDAO<Voucher> {
         }
     }
 
-    // soft delete: voucher dinonaktifkan supaya pesanan lama yang memakainya tetap aman
+    // soft delete: dinonaktifkan agar riwayat pesanan lama tetap aman
     @Override
     public boolean delete(int id) {
         String sql = "UPDATE vouchers SET active = FALSE WHERE id = ?";
@@ -109,40 +106,36 @@ public class VoucherDAO implements GenericDAO<Voucher> {
         }
     }
 
-    // kuota dikurangi hanya jika masih tersisa, jadi tidak bisa menjadi negatif
-    public boolean decrementQuota(Connection conn, String code) throws SQLException {
-        String sql = "UPDATE vouchers SET remaining_quota = remaining_quota - 1 "
-                + "WHERE code = ? AND remaining_quota > 0";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, code);
-            return stmt.executeUpdate() > 0;
+    // menonaktifkan semua voucher yang waktunya sudah lewat (siap dipakai Thread timer)
+    public int deactivateExpired() {
+        String sql = "UPDATE vouchers SET active = FALSE WHERE active = TRUE AND expires_at IS NOT NULL AND expires_at <= NOW()";
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+            return stmt.executeUpdate();
+        } catch (SQLException e) {
+            errorMessage = e.getMessage();
+            return 0;
         }
     }
 
     private void fill(PreparedStatement stmt, Voucher v) throws SQLException {
         stmt.setString(1, v.getCode());
-        stmt.setString(2, v.getDiscountType());
-        stmt.setDouble(3, v.getDiscountValue());
-        stmt.setDouble(4, v.getMinPurchase());
-        if (v.getExpiryDate() == null) {
-            stmt.setNull(5, Types.DATE);
+        stmt.setDouble(2, v.getDiscountPercent());
+        if (v.getExpiresAt() == null) {
+            stmt.setNull(3, Types.TIMESTAMP);
         } else {
-            stmt.setDate(5, Date.valueOf(v.getExpiryDate()));
+            stmt.setTimestamp(3, Timestamp.valueOf(v.getExpiresAt()));
         }
-        stmt.setInt(6, v.getRemainingQuota());
-        stmt.setBoolean(7, v.isActive());
+        stmt.setBoolean(4, v.isActive());
     }
 
     private Voucher map(ResultSet rs) throws SQLException {
         Voucher v = new Voucher();
         v.setId(rs.getInt("id"));
         v.setCode(rs.getString("code"));
-        v.setDiscountType(rs.getString("discount_type"));
-        v.setDiscountValue(rs.getDouble("discount_value"));
-        v.setMinPurchase(rs.getDouble("min_purchase"));
-        Date expiry = rs.getDate("expiry_date");
-        v.setExpiryDate(expiry == null ? null : expiry.toLocalDate());
-        v.setRemainingQuota(rs.getInt("remaining_quota"));
+        v.setDiscountPercent(rs.getDouble("discount_percent"));
+        Timestamp expiry = rs.getTimestamp("expires_at");
+        v.setExpiresAt(expiry == null ? null : expiry.toLocalDateTime());
         v.setActive(rs.getBoolean("active"));
         return v;
     }
