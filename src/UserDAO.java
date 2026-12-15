@@ -121,4 +121,51 @@ public class UserDAO implements GenericDAO<User> {
         }
         return new Customer(id, username, password, fullName, rs.getDouble("balance"));
     }
+
+    // ---- operasi saldo, dipakai StoreService di dalam satu transaksi ----
+
+    // saldo dikurangi hanya jika cukup, jadi tidak bisa menjadi negatif
+    public boolean deductBalance(Connection conn, int userId, double amount) throws SQLException {
+        String sql = "UPDATE users SET balance = balance - ? WHERE id = ? AND role = 'CUSTOMER' AND balance >= ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setDouble(1, amount);
+            stmt.setInt(2, userId);
+            stmt.setDouble(3, amount);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean addBalance(Connection conn, int userId, double amount) throws SQLException {
+        String sql = "UPDATE users SET balance = balance + ? WHERE id = ? AND role = 'CUSTOMER'";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setDouble(1, amount);
+            stmt.setInt(2, userId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    // -1 kalau customer tidak ditemukan
+    public double getBalance(Connection conn, int userId) throws SQLException {
+        String sql = "SELECT balance FROM users WHERE id = ? AND role = 'CUSTOMER'";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getDouble("balance") : -1;
+            }
+        }
+    }
+
+    public boolean usernameExists(String username) {
+        String sql = "SELECT 1 FROM users WHERE username = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            errorMessage = e.getMessage();
+            return false;
+        }
+    }
 }

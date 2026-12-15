@@ -341,4 +341,26 @@ public class ProductDAO implements GenericDAO<Product> {
         } catch (SQLException ignored) {
         }
     }
+
+    // ---- operasi stok, dipakai StoreService di dalam satu transaksi ----
+
+    // stok dikurangi hanya jika cukup, jadi tidak bisa menjadi negatif
+    public boolean reduceStock(Connection conn, int productId, int quantity) throws SQLException {
+        String sql = "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, quantity);
+            stmt.setInt(2, productId);
+            stmt.setInt(3, quantity);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean addStock(Connection conn, int productId, int quantity) throws SQLException {
+        String sql = "UPDATE products SET stock = stock + ? WHERE id = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, quantity);
+            stmt.setInt(2, productId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
 }
