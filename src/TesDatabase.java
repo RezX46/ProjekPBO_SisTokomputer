@@ -1,4 +1,4 @@
-// untuk mencoba koneksi dan DAO, boleh dihapus kalau GUI sudah jadi
+// uji coba koneksi database dan DAO
 public class TesDatabase {
     public static void main(String[] args) {
         UserDAO userDAO = new UserDAO();

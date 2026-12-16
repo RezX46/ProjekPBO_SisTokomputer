@@ -13,87 +13,117 @@ public class CustomerOrder {
     private int id;
     private int customerId;
     private LocalDateTime createdAt;
-    private final ArrayList<OrderItem> items = new ArrayList<>();
+    private ArrayList<OrderItem> items;
     private double totalAmount;
-    private double discountAmount; // potongan dari voucher
+    private double discountAmount;
     private String voucherCode;
     private boolean includeAssembly;
-    private boolean hasCompatibilityWarning;
     private String status;
     private String notes;
 
     public CustomerOrder() {
+        this.id = 0;
+        this.customerId = 0;
+        this.createdAt = null;
+        this.items = new ArrayList<>();
+        this.totalAmount = 0;
+        this.discountAmount = 0;
+        this.voucherCode = null;
+        this.includeAssembly = false;
         this.status = STATUS_DIPROSES;
         this.notes = "";
     }
 
     public CustomerOrder(int customerId, boolean includeAssembly, String notes) {
-        this();
+        this.id = 0;
         this.customerId = customerId;
+        this.createdAt = null;
+        this.items = new ArrayList<>();
+        this.totalAmount = 0;
+        this.discountAmount = 0;
+        this.voucherCode = null;
         this.includeAssembly = includeAssembly;
-        setNotes(notes);
+        this.status = STATUS_DIPROSES;
+        if (notes == null) {
+            this.notes = "";
+        } else {
+            this.notes = notes.trim();
+        }
     }
 
     public void addItem(OrderItem item) {
         if (item == null) {
             throw new IllegalArgumentException("Item tidak boleh null.");
         }
-        items.add(item);
+        this.items.add(item);
     }
 
     public double calculateItemsSubtotal() {
         double subtotal = 0;
-        for (OrderItem item : items) {
-            subtotal += item.getSubtotal();
+        for (OrderItem item : this.items) {
+            subtotal = subtotal + item.getSubtotal();
         }
         return subtotal;
     }
 
-    // teks struk dibuat langsung dari data pesanan, tanpa tabel tambahan
+    // teks struk dibuat langsung dari data pesanan
     public String generateSimpleReceipt() {
         StringBuilder sb = new StringBuilder();
         sb.append("===== STRUK SISTOKOMPUTER =====\n");
-        sb.append("No. Pesanan : #").append(id).append("\n");
-        sb.append("Tanggal     : ").append(createdAt == null ? "-" : createdAt.format(DATE_FORMAT)).append("\n");
-        sb.append("Status      : ").append(status).append("\n");
-        sb.append("-------------------------------\n");
-        int no = 1;
-        for (OrderItem item : items) {
-            sb.append(no++).append(". ").append(item.getProductName()).append("\n");
-            sb.append("   ").append(item.getQuantity()).append(" x Rp").append(money(item.getUnitPrice()))
-                    .append(" = Rp").append(money(item.getSubtotal())).append("\n");
+        sb.append("No. Pesanan : #").append(this.id).append("\n");
+        if (this.createdAt == null) {
+            sb.append("Tanggal     : -\n");
+        } else {
+            sb.append("Tanggal     : ").append(this.createdAt.format(DATE_FORMAT)).append("\n");
         }
+        sb.append("Status      : ").append(this.status).append("\n");
+        sb.append("-------------------------------\n");
+
+        int no = 1;
+        for (OrderItem item : this.items) {
+            sb.append(no).append(". ").append(item.getProductName()).append("\n");
+            sb.append("   ").append(item.getQuantity()).append(" x Rp").append(formatMoney(item.getUnitPrice()));
+            sb.append(" = Rp").append(formatMoney(item.getSubtotal())).append("\n");
+            no = no + 1;
+        }
+
         sb.append("-------------------------------\n");
         double itemsSubtotal = calculateItemsSubtotal();
-        double assemblyFee = totalAmount + discountAmount - itemsSubtotal;
-        sb.append(line("Subtotal item", "Rp" + money(itemsSubtotal)));
-        if (includeAssembly && assemblyFee > 0.005) {
-            sb.append(line("Jasa rakit", "Rp" + money(assemblyFee)));
+        double assemblyFee = this.totalAmount + this.discountAmount - itemsSubtotal;
+        sb.append(formatLine("Subtotal item", "Rp" + formatMoney(itemsSubtotal)));
+
+        if (this.includeAssembly && assemblyFee > 0.005) {
+            sb.append(formatLine("Jasa rakit", "Rp" + formatMoney(assemblyFee)));
         }
-        if (discountAmount > 0) {
-            String label = (voucherCode == null || voucherCode.isEmpty()) ? "Voucher" : "Voucher " + voucherCode;
-            sb.append(line(label, "-Rp" + money(discountAmount)));
+
+        if (this.discountAmount > 0) {
+            String label = "Voucher";
+            if (this.voucherCode != null && !this.voucherCode.isEmpty()) {
+                label = "Voucher " + this.voucherCode;
+            }
+            sb.append(formatLine(label, "-Rp" + formatMoney(this.discountAmount)));
         }
-        sb.append(line("TOTAL BAYAR", "Rp" + money(totalAmount)));
-        if (STATUS_DITOLAK.equals(status)) {
+
+        sb.append(formatLine("TOTAL BAYAR", "Rp" + formatMoney(this.totalAmount)));
+        if (STATUS_DITOLAK.equals(this.status)) {
             sb.append("Pesanan ditolak, saldo sudah dikembalikan.\n");
         }
-        if (notes != null && !notes.isEmpty()) {
-            sb.append("Catatan: ").append(notes).append("\n");
+        if (this.notes != null && !this.notes.isEmpty()) {
+            sb.append("Catatan: ").append(this.notes).append("\n");
         }
         return sb.toString();
     }
 
-    private String line(String label, String value) {
+    private String formatLine(String label, String value) {
         return String.format("%-18s: %s%n", label, value);
     }
 
-    private String money(double value) {
+    private String formatMoney(double value) {
         return String.format("%,.0f", value);
     }
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
     public void setId(int id) {
@@ -101,7 +131,7 @@ public class CustomerOrder {
     }
 
     public int getCustomerId() {
-        return customerId;
+        return this.customerId;
     }
 
     public void setCustomerId(int customerId) {
@@ -109,7 +139,7 @@ public class CustomerOrder {
     }
 
     public LocalDateTime getCreatedAt() {
-        return createdAt;
+        return this.createdAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {
@@ -117,58 +147,62 @@ public class CustomerOrder {
     }
 
     public ArrayList<OrderItem> getItems() {
-        return new ArrayList<>(items);
+        return new ArrayList<>(this.items);
     }
 
     public void setItems(ArrayList<OrderItem> newItems) {
-        items.clear();
+        this.items.clear();
         if (newItems != null) {
-            items.addAll(newItems);
+            this.items.addAll(newItems);
         }
     }
 
     public double getTotalAmount() {
-        return totalAmount;
+        return this.totalAmount;
     }
 
     public void setTotalAmount(double totalAmount) {
-        this.totalAmount = Math.max(0, totalAmount);
+        if (totalAmount < 0) {
+            this.totalAmount = 0;
+        } else {
+            this.totalAmount = totalAmount;
+        }
     }
 
     public double getDiscountAmount() {
-        return discountAmount;
+        return this.discountAmount;
     }
 
     public void setDiscountAmount(double discountAmount) {
-        this.discountAmount = Math.max(0, discountAmount);
+        if (discountAmount < 0) {
+            this.discountAmount = 0;
+        } else {
+            this.discountAmount = discountAmount;
+        }
     }
 
     public String getVoucherCode() {
-        return voucherCode;
+        return this.voucherCode;
     }
 
     public void setVoucherCode(String voucherCode) {
-        this.voucherCode = (voucherCode == null || voucherCode.trim().isEmpty()) ? null : voucherCode.trim();
+        if (voucherCode == null || voucherCode.trim().isEmpty()) {
+            this.voucherCode = null;
+        } else {
+            this.voucherCode = voucherCode.trim();
+        }
     }
 
     public boolean isIncludeAssembly() {
-        return includeAssembly;
+        return this.includeAssembly;
     }
 
     public void setIncludeAssembly(boolean includeAssembly) {
         this.includeAssembly = includeAssembly;
     }
 
-    public boolean isHasCompatibilityWarning() {
-        return hasCompatibilityWarning;
-    }
-
-    public void setHasCompatibilityWarning(boolean hasCompatibilityWarning) {
-        this.hasCompatibilityWarning = hasCompatibilityWarning;
-    }
-
     public String getStatus() {
-        return status;
+        return this.status;
     }
 
     public void setStatus(String status) {
@@ -176,15 +210,19 @@ public class CustomerOrder {
     }
 
     public String getNotes() {
-        return notes;
+        return this.notes;
     }
 
     public void setNotes(String notes) {
-        this.notes = (notes == null) ? "" : notes.trim();
+        if (notes == null) {
+            this.notes = "";
+        } else {
+            this.notes = notes.trim();
+        }
     }
 
     @Override
     public String toString() {
-        return "Pesanan #" + id + " [" + status + "] - Rp" + money(totalAmount);
+        return "Pesanan #" + this.id + " [" + this.status + "] - Rp" + formatMoney(this.totalAmount);
     }
 }

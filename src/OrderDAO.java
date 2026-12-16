@@ -7,8 +7,12 @@ import java.util.List;
 public class OrderDAO implements GenericDAO<CustomerOrder> {
     private String errorMessage;
 
+    public OrderDAO() {
+        this.errorMessage = null;
+    }
+
     public String getErrorMessage() {
-        return errorMessage;
+        return this.errorMessage;
     }
 
     @Override
@@ -21,11 +25,11 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
                 return true;
             } catch (SQLException e) {
                 rollbackQuietly(conn);
-                errorMessage = e.getMessage();
+                this.errorMessage = e.getMessage();
                 return false;
             }
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -36,7 +40,7 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
             order.setCreatedAt(LocalDateTime.now());
         }
         String sql = "INSERT INTO orders (customer_id, created_at, total_amount, discount_amount, voucher_code, "
-                + "include_assembly, has_compatibility_warning, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "include_assembly, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             stmt.setInt(1, order.getCustomerId());
             stmt.setTimestamp(2, Timestamp.valueOf(order.getCreatedAt()));
@@ -48,9 +52,8 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
                 stmt.setString(5, order.getVoucherCode());
             }
             stmt.setBoolean(6, order.isIncludeAssembly());
-            stmt.setBoolean(7, order.isHasCompatibilityWarning());
-            stmt.setString(8, order.getStatus());
-            stmt.setString(9, order.getNotes());
+            stmt.setString(7, order.getStatus());
+            stmt.setString(8, order.getNotes());
             stmt.executeUpdate();
             try (ResultSet keys = stmt.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -82,38 +85,41 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
         try (Connection conn = DatabaseConnection.getConnection()) {
             return findById(conn, id, false);
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return null;
         }
     }
 
     // forUpdate = true mengunci baris pesanan sampai transaksi selesai
     public CustomerOrder findById(Connection conn, int id, boolean forUpdate) throws SQLException {
-        String sql = "SELECT * FROM orders WHERE id = ?" + (forUpdate ? " FOR UPDATE" : "");
+        String sql = "SELECT * FROM orders WHERE id = ?";
+        if (forUpdate) {
+            sql = sql + " FOR UPDATE";
+        }
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
             List<CustomerOrder> list = readOrders(conn, stmt);
-            return list.isEmpty() ? null : list.get(0);
+            if (list.isEmpty()) {
+                return null;
+            }
+            return list.get(0);
         }
     }
 
-    // terbaru di atas
     @Override
     public List<CustomerOrder> findAll() {
-        return query("SELECT * FROM orders ORDER BY id DESC", null, 0);
+        return queryOrders("SELECT * FROM orders ORDER BY id DESC", null, 0);
     }
 
-    // riwayat pesanan milik satu customer
     public List<CustomerOrder> findByCustomerId(int customerId) {
-        return query("SELECT * FROM orders WHERE customer_id = ? ORDER BY id DESC", null, customerId);
+        return queryOrders("SELECT * FROM orders WHERE customer_id = ? ORDER BY id DESC", null, customerId);
     }
 
-    // antrean admin, mis. status DIPROSES
     public List<CustomerOrder> findByStatus(String status) {
-        return query("SELECT * FROM orders WHERE status = ? ORDER BY id DESC", status, 0);
+        return queryOrders("SELECT * FROM orders WHERE status = ? ORDER BY id DESC", status, 0);
     }
 
-    private List<CustomerOrder> query(String sql, String textParam, int intParam) {
+    private List<CustomerOrder> queryOrders(String sql, String textParam, int intParam) {
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             if (textParam != null) {
@@ -123,16 +129,15 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
             }
             return readOrders(conn, stmt);
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return new ArrayList<>();
         }
     }
 
-    // hanya header pesanan, item tidak diubah
     @Override
     public boolean update(CustomerOrder order) {
         String sql = "UPDATE orders SET customer_id = ?, total_amount = ?, discount_amount = ?, voucher_code = ?, "
-                + "include_assembly = ?, has_compatibility_warning = ?, status = ?, notes = ? WHERE id = ?";
+                + "include_assembly = ?, status = ?, notes = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, order.getCustomerId());
@@ -144,18 +149,16 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
                 stmt.setString(4, order.getVoucherCode());
             }
             stmt.setBoolean(5, order.isIncludeAssembly());
-            stmt.setBoolean(6, order.isHasCompatibilityWarning());
-            stmt.setString(7, order.getStatus());
-            stmt.setString(8, order.getNotes());
-            stmt.setInt(9, order.getId());
+            stmt.setString(6, order.getStatus());
+            stmt.setString(7, order.getNotes());
+            stmt.setInt(8, order.getId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
 
-    // item ikut terhapus (ON DELETE CASCADE)
     @Override
     public boolean delete(int id) {
         String sql = "DELETE FROM orders WHERE id = ?";
@@ -164,7 +167,7 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
             stmt.setInt(1, id);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -179,11 +182,23 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
         }
     }
 
+    // mengubah status sekaligus catatan (misalnya alasan penolakan dari Admin)
+    public boolean updateStatusAndNotes(Connection conn, int orderId, String newStatus, String notes)
+            throws SQLException {
+        String sql = "UPDATE orders SET status = ?, notes = ? WHERE id = ? AND status = 'DIPROSES'";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newStatus);
+            stmt.setString(2, notes);
+            stmt.setInt(3, orderId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
     private List<CustomerOrder> readOrders(Connection conn, PreparedStatement stmt) throws SQLException {
         List<CustomerOrder> list = new ArrayList<>();
         try (ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                list.add(map(rs));
+                list.add(mapResult(rs));
             }
         }
         for (CustomerOrder order : list) {
@@ -200,28 +215,35 @@ public class OrderDAO implements GenericDAO<CustomerOrder> {
             stmt.setInt(1, order.getId());
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    items.add(new OrderItem(rs.getInt("product_id"), rs.getString("product_name"),
-                            rs.getInt("quantity"), rs.getDouble("unit_price")));
+                    OrderItem item = new OrderItem(
+                            rs.getInt("product_id"),
+                            rs.getString("product_name"),
+                            rs.getInt("quantity"),
+                            rs.getDouble("unit_price"));
+                    items.add(item);
                 }
             }
         }
         order.setItems(items);
     }
 
-    private CustomerOrder map(ResultSet rs) throws SQLException {
-        CustomerOrder o = new CustomerOrder();
-        o.setId(rs.getInt("id"));
-        o.setCustomerId(rs.getInt("customer_id"));
+    private CustomerOrder mapResult(ResultSet rs) throws SQLException {
+        CustomerOrder order = new CustomerOrder();
+        order.setId(rs.getInt("id"));
+        order.setCustomerId(rs.getInt("customer_id"));
         Timestamp created = rs.getTimestamp("created_at");
-        o.setCreatedAt(created == null ? null : created.toLocalDateTime());
-        o.setTotalAmount(rs.getDouble("total_amount"));
-        o.setDiscountAmount(rs.getDouble("discount_amount"));
-        o.setVoucherCode(rs.getString("voucher_code"));
-        o.setIncludeAssembly(rs.getBoolean("include_assembly"));
-        o.setHasCompatibilityWarning(rs.getBoolean("has_compatibility_warning"));
-        o.setStatus(rs.getString("status"));
-        o.setNotes(rs.getString("notes"));
-        return o;
+        if (created == null) {
+            order.setCreatedAt(null);
+        } else {
+            order.setCreatedAt(created.toLocalDateTime());
+        }
+        order.setTotalAmount(rs.getDouble("total_amount"));
+        order.setDiscountAmount(rs.getDouble("discount_amount"));
+        order.setVoucherCode(rs.getString("voucher_code"));
+        order.setIncludeAssembly(rs.getBoolean("include_assembly"));
+        order.setStatus(rs.getString("status"));
+        order.setNotes(rs.getString("notes"));
+        return order;
     }
 
     private void rollbackQuietly(Connection conn) {

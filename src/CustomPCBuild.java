@@ -1,49 +1,61 @@
 import java.util.ArrayList;
 
-// Representasi rakitan PC custom beserta opsi jasa rakit dan pengecekan kompatibilitas
+//rakit PC custom beserta jasa rakit dan perkiraan total watt
 public class CustomPCBuild {
     public static final double DEFAULT_ASSEMBLY_FEE = 150000;
 
-    private final ArrayList<PCPart> selectedParts = new ArrayList<>();
+    private ArrayList<PCPart> selectedParts;
     private boolean includeAssembly;
     private double assemblyFee;
 
     public CustomPCBuild() {
-        this(false, DEFAULT_ASSEMBLY_FEE);
+        this.selectedParts = new ArrayList<>();
+        this.includeAssembly = false;
+        this.assemblyFee = DEFAULT_ASSEMBLY_FEE;
     }
 
     public CustomPCBuild(boolean includeAssembly, double assemblyFee) {
+        this.selectedParts = new ArrayList<>();
         this.includeAssembly = includeAssembly;
-        setAssemblyFee(assemblyFee);
+        if (assemblyFee < 0) {
+            this.assemblyFee = 0;
+        } else {
+            this.assemblyFee = assemblyFee;
+        }
     }
 
     public void addPart(PCPart part) {
         if (part == null) {
             throw new IllegalArgumentException("Part tidak boleh null.");
         }
-        selectedParts.add(part);
+        this.selectedParts.add(part);
     }
 
     public boolean removePart(PCPart part) {
-        return selectedParts.remove(part);
+        return this.selectedParts.remove(part);
     }
 
     public void clearParts() {
-        selectedParts.clear();
+        this.selectedParts.clear();
     }
 
     public ArrayList<PCPart> getSelectedParts() {
-        return new ArrayList<>(selectedParts);
+        return new ArrayList<>(this.selectedParts);
     }
 
     public void setSelectedParts(ArrayList<PCPart> parts) {
-        CompatibilityEngine.validateParts(parts);
-        selectedParts.clear();
-        selectedParts.addAll(parts);
+        this.selectedParts.clear();
+        if (parts != null) {
+            for (PCPart part : parts) {
+                if (part != null) {
+                    this.selectedParts.add(part);
+                }
+            }
+        }
     }
 
     public boolean isIncludeAssembly() {
-        return includeAssembly;
+        return this.includeAssembly;
     }
 
     public void setIncludeAssembly(boolean includeAssembly) {
@@ -51,21 +63,28 @@ public class CustomPCBuild {
     }
 
     public double getAssemblyFee() {
-        return assemblyFee;
+        return this.assemblyFee;
     }
 
     public void setAssemblyFee(double assemblyFee) {
-        this.assemblyFee = Math.max(0, assemblyFee);
+        if (assemblyFee < 0) {
+            this.assemblyFee = 0;
+        } else {
+            this.assemblyFee = assemblyFee;
+        }
     }
 
     public double getEffectiveAssemblyFee() {
-        return includeAssembly ? assemblyFee : 0;
+        if (this.includeAssembly) {
+            return this.assemblyFee;
+        }
+        return 0;
     }
 
     public double calculatePartsSubtotal() {
         double subtotal = 0;
-        for (PCPart part : selectedParts) {
-            subtotal += part.calculateFinalPrice();
+        for (PCPart part : this.selectedParts) {
+            subtotal = subtotal + part.calculateFinalPrice();
         }
         return subtotal;
     }
@@ -74,43 +93,24 @@ public class CustomPCBuild {
         return calculatePartsSubtotal() + getEffectiveAssemblyFee();
     }
 
-    // PSU dan CPUCooler menyimpan kapasitas Watt/pendinginan, bukan beban daya sistem
+    // Menjumlahkan watt dari part yang dipilih
     public int getTotalTdp() {
-        int totalTdp = 0;
-        for (PCPart part : selectedParts) {
-            if (!(part instanceof PSU) && !(part instanceof CPUCooler)) {
-                totalTdp += part.getTdpWatt();
+        int totalWatt = 0;
+        for (PCPart part : this.selectedParts) {
+            if (!(part instanceof PSU)) {
+                totalWatt = totalWatt + part.getTdpWatt();
             }
         }
-        return totalTdp;
-    }
-
-    public ArrayList<String> evaluateCompatibility() {
-        return evaluateCompatibility(new CompatibilityEngine());
-    }
-
-    public ArrayList<String> evaluateCompatibility(CompatibilityEngine engine) {
-        if (engine == null) {
-            throw new IllegalArgumentException("CompatibilityEngine tidak boleh null.");
-        }
-        return engine.evaluate(selectedParts);
-    }
-
-    public boolean hasCompatibilityWarning() {
-        return !evaluateCompatibility().isEmpty();
-    }
-
-    public boolean hasCompatibilityWarning(CompatibilityEngine engine) {
-        return !evaluateCompatibility(engine).isEmpty();
+        return totalWatt;
     }
 
     public String getSummary() {
         StringBuilder sb = new StringBuilder();
-        sb.append("Custom PC Build (").append(selectedParts.size()).append(" part)");
-        if (includeAssembly) {
-            sb.append(" + Jasa Rakit Rp").append(String.format("%,.0f", assemblyFee));
+        sb.append("Custom PC Build (").append(this.selectedParts.size()).append(" part)");
+        if (this.includeAssembly) {
+            sb.append(" + Jasa Rakit Rp").append(String.format("%,.0f", this.assemblyFee));
         }
-        sb.append(" | Estimasi TDP: ").append(getTotalTdp()).append("W");
+        sb.append(" | Total Watt: ").append(getTotalTdp()).append("W");
         sb.append(" | Total: Rp").append(String.format("%,.0f", calculateTotalPrice()));
         return sb.toString();
     }

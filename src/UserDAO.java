@@ -5,8 +5,12 @@ import java.util.List;
 public class UserDAO implements GenericDAO<User> {
     private String errorMessage;
 
+    public UserDAO() {
+        this.errorMessage = null;
+    }
+
     public String getErrorMessage() {
-        return errorMessage;
+        return this.errorMessage;
     }
 
     @Override
@@ -14,7 +18,7 @@ public class UserDAO implements GenericDAO<User> {
         String sql = "INSERT INTO users (username, password, full_name, role, balance) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            fill(stmt, user);
+            fillStatement(stmt, user);
             stmt.executeUpdate();
             try (ResultSet keys = stmt.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -23,7 +27,7 @@ public class UserDAO implements GenericDAO<User> {
             }
             return true;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -35,10 +39,13 @@ public class UserDAO implements GenericDAO<User> {
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
             try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next() ? map(rs) : null;
+                if (rs.next()) {
+                    return mapResult(rs);
+                }
             }
+            return null;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return null;
         }
     }
@@ -51,10 +58,13 @@ public class UserDAO implements GenericDAO<User> {
             stmt.setString(1, username);
             stmt.setString(2, password);
             try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next() ? map(rs) : null;
+                if (rs.next()) {
+                    return mapResult(rs);
+                }
             }
+            return null;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return null;
         }
     }
@@ -67,10 +77,10 @@ public class UserDAO implements GenericDAO<User> {
                 PreparedStatement stmt = conn.prepareStatement(sql);
                 ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                list.add(map(rs));
+                list.add(mapResult(rs));
             }
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
         }
         return list;
     }
@@ -80,11 +90,11 @@ public class UserDAO implements GenericDAO<User> {
         String sql = "UPDATE users SET username = ?, password = ?, full_name = ?, role = ?, balance = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
-            fill(stmt, user);
+            fillStatement(stmt, user);
             stmt.setInt(6, user.getId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -97,26 +107,29 @@ public class UserDAO implements GenericDAO<User> {
             stmt.setInt(1, id);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
 
-    private void fill(PreparedStatement stmt, User user) throws SQLException {
+    private void fillStatement(PreparedStatement stmt, User user) throws SQLException {
         stmt.setString(1, user.getUsername());
         stmt.setString(2, user.getPassword());
         stmt.setString(3, user.getFullName());
         stmt.setString(4, user.getRole());
-        double balance = (user instanceof Customer) ? ((Customer) user).getBalance() : 0;
+        double balance = 0;
+        if (user instanceof Customer) {
+            balance = ((Customer) user).getBalance();
+        }
         stmt.setDouble(5, balance);
     }
 
-    private User map(ResultSet rs) throws SQLException {
+    private User mapResult(ResultSet rs) throws SQLException {
         int id = rs.getInt("id");
         String username = rs.getString("username");
         String password = rs.getString("password");
         String fullName = rs.getString("full_name");
-        if (rs.getString("role").equals("ADMIN")) {
+        if ("ADMIN".equals(rs.getString("role"))) {
             return new Admin(id, username, password, fullName);
         }
         return new Customer(id, username, password, fullName, rs.getDouble("balance"));
@@ -124,7 +137,6 @@ public class UserDAO implements GenericDAO<User> {
 
     // ---- operasi saldo, dipakai StoreService di dalam satu transaksi ----
 
-    // saldo dikurangi hanya jika cukup, jadi tidak bisa menjadi negatif
     public boolean deductBalance(Connection conn, int userId, double amount) throws SQLException {
         String sql = "UPDATE users SET balance = balance - ? WHERE id = ? AND role = 'CUSTOMER' AND balance >= ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -144,14 +156,17 @@ public class UserDAO implements GenericDAO<User> {
         }
     }
 
-    // -1 kalau customer tidak ditemukan
+    // mengembalikan -1 jika customer tidak ditemukan
     public double getBalance(Connection conn, int userId) throws SQLException {
         String sql = "SELECT balance FROM users WHERE id = ? AND role = 'CUSTOMER'";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, userId);
             try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next() ? rs.getDouble("balance") : -1;
+                if (rs.next()) {
+                    return rs.getDouble("balance");
+                }
             }
+            return -1;
         }
     }
 
@@ -164,7 +179,7 @@ public class UserDAO implements GenericDAO<User> {
                 return rs.next();
             }
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }

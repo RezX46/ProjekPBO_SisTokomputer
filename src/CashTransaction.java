@@ -13,21 +13,31 @@ public class CashTransaction {
     private String notes;
 
     public CashTransaction() {
+        this.id = 0;
+        this.createdAt = null;
+        this.type = "";
+        this.amount = 0;
         this.notes = "";
     }
 
     public CashTransaction(String type, double amount, String notes) {
+        this.id = 0;
+        this.createdAt = null;
         this.type = type;
         this.amount = amount;
-        setNotes(notes);
+        if (notes == null) {
+            this.notes = "";
+        } else {
+            this.notes = notes.trim();
+        }
     }
 
     public boolean isIncome() {
-        return amount > 0;
+        return this.amount > 0;
     }
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
     public void setId(int id) {
@@ -35,7 +45,7 @@ public class CashTransaction {
     }
 
     public LocalDateTime getCreatedAt() {
-        return createdAt;
+        return this.createdAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {
@@ -43,7 +53,7 @@ public class CashTransaction {
     }
 
     public String getType() {
-        return type;
+        return this.type;
     }
 
     public void setType(String type) {
@@ -51,7 +61,7 @@ public class CashTransaction {
     }
 
     public double getAmount() {
-        return amount;
+        return this.amount;
     }
 
     public void setAmount(double amount) {
@@ -59,15 +69,23 @@ public class CashTransaction {
     }
 
     public String getNotes() {
-        return notes;
+        return this.notes;
     }
 
     public void setNotes(String notes) {
-        this.notes = (notes == null) ? "" : notes.trim();
+        if (notes == null) {
+            this.notes = "";
+        } else {
+            this.notes = notes.trim();
+        }
     }
 
     @Override
     public String toString() {
-        return type + " " + (amount >= 0 ? "+" : "-") + "Rp" + String.format("%,.0f", Math.abs(amount));
+        String sign = "+";
+        if (this.amount < 0) {
+            sign = "-";
+        }
+        return this.type + " " + sign + "Rp" + String.format("%,.0f", Math.abs(this.amount));
     }
 }

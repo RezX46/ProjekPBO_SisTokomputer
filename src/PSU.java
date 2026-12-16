@@ -1,5 +1,3 @@
-import java.util.ArrayList;
-
 public class PSU extends PCPart {
 
     public PSU() {
@@ -16,21 +14,8 @@ public class PSU extends PCPart {
         return "PSU";
     }
 
-    @Override
-    public String getSpecSummary() {
-        String base = name + " | " + getTdpWatt() + "W";
-        return description.isEmpty() ? base : base + " | " + description;
-    }
-
-    @Override
-    public ArrayList<String> getCompatibilitySpecs() {
-        ArrayList<String> specs = new ArrayList<>();
-        specs.add("wattage=" + getTdpWatt());
-        return specs;
-    }
-
     public int getWattage() {
-        return getTdpWatt();
+        return this.tdpWatt;
     }
 
     public void setWattage(int wattage) {

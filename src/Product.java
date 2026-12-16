@@ -1,9 +1,9 @@
-// class induk untuk seluruh produk hardware
+// class induk abstrak untuk seluruh produk hardware
 public abstract class Product implements Discountable {
     protected int id;
     protected String name;
     protected String description;
-    protected String condition; // "BARU" atau "BEKAS"
+    protected String condition;
     protected double sellingPrice;
     protected double costPrice;
     protected int stock;
@@ -11,8 +11,14 @@ public abstract class Product implements Discountable {
     protected boolean active;
 
     public Product() {
+        this.id = 0;
+        this.name = "";
         this.description = "";
         this.condition = "BARU";
+        this.sellingPrice = 0;
+        this.costPrice = 0;
+        this.stock = 0;
+        this.discountPercent = 0;
         this.active = true;
     }
 
@@ -20,33 +26,94 @@ public abstract class Product implements Discountable {
             double sellingPrice, double costPrice, int stock) {
         this.id = id;
         this.name = name;
-        setDescription(description);
-        setCondition(condition);
-        this.sellingPrice = Math.max(0, sellingPrice);
-        this.costPrice = Math.max(0, costPrice);
-        this.stock = Math.max(0, stock);
+        if (description == null) {
+            this.description = "";
+        } else {
+            this.description = description.trim();
+        }
+        if (condition != null && condition.trim().equalsIgnoreCase("BEKAS")) {
+            this.condition = "BEKAS";
+        } else {
+            this.condition = "BARU";
+        }
+        if (sellingPrice < 0) {
+            this.sellingPrice = 0;
+        } else {
+            this.sellingPrice = sellingPrice;
+        }
+        if (costPrice < 0) {
+            this.costPrice = 0;
+        } else {
+            this.costPrice = costPrice;
+        }
+        if (stock < 0) {
+            this.stock = 0;
+        } else {
+            this.stock = stock;
+        }
         this.discountPercent = 0;
         this.active = true;
     }
 
     public abstract String getCategory();
 
-    public String getSpecSummary() {
-        if (description != null && !description.isEmpty()) {
-            return name + " | " + description;
+    public String getDisplayCategory() {
+        return getCategory();
+    }
+
+    public boolean matchesFilter(String query, String selectedCategory, String selectedCondition) {
+        if (!"Semua".equals(selectedCondition) && !this.condition.equalsIgnoreCase(selectedCondition)) {
+            return false;
         }
-        return name + " [" + condition + "]";
+        if ("PC Part (Semua)".equals(selectedCategory)) {
+            if (!(this instanceof PCPart)) {
+                return false;
+            }
+        } else if (!"Semua".equals(selectedCategory)) {
+            if (this instanceof PCPart) {
+                if (!((PCPart) this).getPartType().equalsIgnoreCase(selectedCategory)) {
+                    return false;
+                }
+            } else if (!getCategory().equalsIgnoreCase(selectedCategory)) {
+                return false;
+            }
+        }
+        if (query == null || query.trim().isEmpty()) {
+            return true;
+        }
+        String q = query.trim().toLowerCase();
+        if (this.name.toLowerCase().contains(q)
+                || this.description.toLowerCase().contains(q)
+                || getCategory().toLowerCase().contains(q)
+                || String.valueOf(this.id).equals(q)) {
+            return true;
+        }
+        if (this instanceof PCPart) {
+            return ((PCPart) this).getPartType().toLowerCase().contains(q);
+        }
+        return false;
+    }
+
+    public String getSpecSummary() {
+        if (this.description != null && !this.description.isEmpty()) {
+            return this.name + " | " + this.description;
+        }
+        return this.name + " [" + this.condition + "]";
     }
 
     @Override
     public double calculateFinalPrice() {
-        double discountAmount = sellingPrice * (discountPercent / 100.0);
-        return Math.max(0, sellingPrice - discountAmount);
+        double discountAmount = this.sellingPrice * (this.discountPercent / 100.0);
+        double finalPrice = this.sellingPrice - discountAmount;
+        if (finalPrice < 0) {
+            return 0;
+        }
+        return finalPrice;
     }
 
     public void addStock(int quantity) {
         if (quantity > 0) {
-            this.stock += quantity;
+            this.stock = this.stock + quantity;
         }
     }
 
@@ -54,12 +121,12 @@ public abstract class Product implements Discountable {
         if (quantity <= 0 || quantity > this.stock) {
             return false;
         }
-        this.stock -= quantity;
+        this.stock = this.stock - quantity;
         return true;
     }
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
     public void setId(int id) {
@@ -67,7 +134,7 @@ public abstract class Product implements Discountable {
     }
 
     public String getName() {
-        return name;
+        return this.name;
     }
 
     public void setName(String name) {
@@ -75,15 +142,19 @@ public abstract class Product implements Discountable {
     }
 
     public String getDescription() {
-        return description;
+        return this.description;
     }
 
     public void setDescription(String description) {
-        this.description = (description == null) ? "" : description.trim();
+        if (description == null) {
+            this.description = "";
+        } else {
+            this.description = description.trim();
+        }
     }
 
     public String getCondition() {
-        return condition;
+        return this.condition;
     }
 
     public void setCondition(String condition) {
@@ -99,32 +170,44 @@ public abstract class Product implements Discountable {
     }
 
     public double getSellingPrice() {
-        return sellingPrice;
+        return this.sellingPrice;
     }
 
     public void setSellingPrice(double sellingPrice) {
-        this.sellingPrice = Math.max(0, sellingPrice);
+        if (sellingPrice < 0) {
+            this.sellingPrice = 0;
+        } else {
+            this.sellingPrice = sellingPrice;
+        }
     }
 
     public double getCostPrice() {
-        return costPrice;
+        return this.costPrice;
     }
 
     public void setCostPrice(double costPrice) {
-        this.costPrice = Math.max(0, costPrice);
+        if (costPrice < 0) {
+            this.costPrice = 0;
+        } else {
+            this.costPrice = costPrice;
+        }
     }
 
     public int getStock() {
-        return stock;
+        return this.stock;
     }
 
     public void setStock(int stock) {
-        this.stock = Math.max(0, stock);
+        if (stock < 0) {
+            this.stock = 0;
+        } else {
+            this.stock = stock;
+        }
     }
 
     @Override
     public double getDiscountPercent() {
-        return discountPercent;
+        return this.discountPercent;
     }
 
     @Override
@@ -139,7 +222,7 @@ public abstract class Product implements Discountable {
     }
 
     public boolean isActive() {
-        return active;
+        return this.active;
     }
 
     public void setActive(boolean active) {
@@ -148,6 +231,6 @@ public abstract class Product implements Discountable {
 
     @Override
     public String toString() {
-        return name + " [" + condition + "] - Rp" + String.format("%,.0f", calculateFinalPrice());
+        return this.name + " [" + this.condition + "] - Rp" + String.format("%,.0f", calculateFinalPrice());
     }
 }

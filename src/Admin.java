@@ -1,4 +1,4 @@
-//Akun Admin Pengelola Toko SisTokomputer.
+// Akun Admin pengelola toko SisTokomputer
 public class Admin extends User {
 
     public Admin() {

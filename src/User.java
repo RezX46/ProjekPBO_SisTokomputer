@@ -1,4 +1,4 @@
-// class induk untuk seluruh akun
+// class induk abstrak untuk seluruh akun
 public abstract class User {
     protected int id;
     protected String username;
@@ -6,6 +6,10 @@ public abstract class User {
     protected String fullName;
 
     public User() {
+        this.id = 0;
+        this.username = "";
+        this.password = "";
+        this.fullName = "";
     }
 
     public User(int id, String username, String password, String fullName) {
@@ -18,7 +22,7 @@ public abstract class User {
     public abstract String getRole();
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
     public void setId(int id) {
@@ -26,7 +30,7 @@ public abstract class User {
     }
 
     public String getUsername() {
-        return username;
+        return this.username;
     }
 
     public void setUsername(String username) {
@@ -34,7 +38,7 @@ public abstract class User {
     }
 
     public String getPassword() {
-        return password;
+        return this.password;
     }
 
     public void setPassword(String password) {
@@ -42,7 +46,7 @@ public abstract class User {
     }
 
     public String getFullName() {
-        return fullName;
+        return this.fullName;
     }
 
     public void setFullName(String fullName) {
@@ -51,6 +55,6 @@ public abstract class User {
 
     @Override
     public String toString() {
-        return fullName + " (" + username + " - " + getRole() + ")";
+        return this.fullName + " (" + this.username + " - " + getRole() + ")";
     }
 }

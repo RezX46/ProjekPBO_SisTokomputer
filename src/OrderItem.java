@@ -1,4 +1,4 @@
-// satu baris item di pesanan atau di transaksi restock supplier
+// satu baris item di dalam pesanan
 public class OrderItem {
     private int productId;
     private String productName;
@@ -6,21 +6,33 @@ public class OrderItem {
     private double unitPrice;
 
     public OrderItem() {
+        this.productId = 0;
+        this.productName = "";
+        this.quantity = 0;
+        this.unitPrice = 0;
     }
 
     public OrderItem(int productId, String productName, int quantity, double unitPrice) {
         this.productId = productId;
         this.productName = productName;
-        this.quantity = Math.max(0, quantity);
-        this.unitPrice = Math.max(0, unitPrice);
+        if (quantity < 0) {
+            this.quantity = 0;
+        } else {
+            this.quantity = quantity;
+        }
+        if (unitPrice < 0) {
+            this.unitPrice = 0;
+        } else {
+            this.unitPrice = unitPrice;
+        }
     }
 
     public double getSubtotal() {
-        return quantity * unitPrice;
+        return this.quantity * this.unitPrice;
     }
 
     public int getProductId() {
-        return productId;
+        return this.productId;
     }
 
     public void setProductId(int productId) {
@@ -28,7 +40,7 @@ public class OrderItem {
     }
 
     public String getProductName() {
-        return productName;
+        return this.productName;
     }
 
     public void setProductName(String productName) {
@@ -36,23 +48,31 @@ public class OrderItem {
     }
 
     public int getQuantity() {
-        return quantity;
+        return this.quantity;
     }
 
     public void setQuantity(int quantity) {
-        this.quantity = Math.max(0, quantity);
+        if (quantity < 0) {
+            this.quantity = 0;
+        } else {
+            this.quantity = quantity;
+        }
     }
 
     public double getUnitPrice() {
-        return unitPrice;
+        return this.unitPrice;
     }
 
     public void setUnitPrice(double unitPrice) {
-        this.unitPrice = Math.max(0, unitPrice);
+        if (unitPrice < 0) {
+            this.unitPrice = 0;
+        } else {
+            this.unitPrice = unitPrice;
+        }
     }
 
     @Override
     public String toString() {
-        return productName + " x" + quantity;
+        return this.productName + " x" + this.quantity;
     }
 }

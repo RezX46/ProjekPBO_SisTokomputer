@@ -2,15 +2,19 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// CRUD produk: Laptop, PrebuiltPC, Peripheral, dan 8 subclass PCPart
+// CRUD produk: Laptop, PrebuiltPC, Peripheral, dan PCPart
 public class ProductDAO implements GenericDAO<Product> {
     private static final String COLUMNS = "category, name, description, item_condition, "
             + "selling_price, cost_price, stock, discount_percent, active, part_type, tdp_watt";
 
     private String errorMessage;
 
+    public ProductDAO() {
+        this.errorMessage = null;
+    }
+
     public String getErrorMessage() {
-        return errorMessage;
+        return this.errorMessage;
     }
 
     @Override
@@ -19,28 +23,18 @@ public class ProductDAO implements GenericDAO<Product> {
             return false;
         }
         String sql = "INSERT INTO products (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                fill(stmt, product);
-                stmt.executeUpdate();
-                try (ResultSet keys = stmt.getGeneratedKeys()) {
-                    if (keys.next()) {
-                        product.setId(keys.getInt(1));
-                    }
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            fillStatement(stmt, product);
+            stmt.executeUpdate();
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
+                if (keys.next()) {
+                    product.setId(keys.getInt(1));
                 }
-                if (product instanceof PCPart) {
-                    insertPartSpecs(conn, (PCPart) product);
-                }
-                conn.commit();
-                return true;
-            } catch (SQLException e) {
-                rollbackQuietly(conn);
-                errorMessage = e.getMessage();
-                return false;
             }
+            return true;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -51,18 +45,14 @@ public class ProductDAO implements GenericDAO<Product> {
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
-            Product product = null;
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    product = map(rs);
+                    return mapResult(rs);
                 }
             }
-            if (product instanceof PCPart) {
-                loadPartSpecs(conn, (PCPart) product);
-            }
-            return product;
+            return null;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return null;
         }
     }
@@ -90,30 +80,16 @@ public class ProductDAO implements GenericDAO<Product> {
         if (!isSupported(product)) {
             return false;
         }
-        String sql = "UPDATE products SET " + COLUMNS.replace(", ", " = ?, ") + " = ? WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-                fill(stmt, product);
-                stmt.setInt(12, product.getId());
-                int updated = stmt.executeUpdate();
-                if (updated == 0) {
-                    conn.rollback();
-                    return false;
-                }
-                deletePartSpecs(conn, product.getId());
-                if (product instanceof PCPart) {
-                    insertPartSpecs(conn, (PCPart) product);
-                }
-                conn.commit();
-                return true;
-            } catch (SQLException e) {
-                rollbackQuietly(conn);
-                errorMessage = e.getMessage();
-                return false;
-            }
+        String sql = "UPDATE products SET category = ?, name = ?, description = ?, item_condition = ?, "
+                + "selling_price = ?, cost_price = ?, stock = ?, discount_percent = ?, active = ?, "
+                + "part_type = ?, tdp_watt = ? WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+            fillStatement(stmt, product);
+            stmt.setInt(12, product.getId());
+            return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -127,7 +103,7 @@ public class ProductDAO implements GenericDAO<Product> {
             stmt.setInt(1, id);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -135,22 +111,16 @@ public class ProductDAO implements GenericDAO<Product> {
     private List<Product> queryProducts(String sql) {
         List<Product> list = new ArrayList<>();
         try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    Product p = map(rs);
-                    if (p != null) {
-                        list.add(p);
-                    }
-                }
-            }
-            for (Product p : list) {
-                if (p instanceof PCPart) {
-                    loadPartSpecs(conn, (PCPart) p);
+                PreparedStatement stmt = conn.prepareStatement(sql);
+                ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                Product p = mapResult(rs);
+                if (p != null) {
+                    list.add(p);
                 }
             }
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
         }
         return list;
     }
@@ -159,11 +129,11 @@ public class ProductDAO implements GenericDAO<Product> {
         if (p instanceof Laptop || p instanceof PrebuiltPC || p instanceof Peripheral || p instanceof PCPart) {
             return true;
         }
-        errorMessage = "Jenis produk belum didukung ProductDAO.";
+        this.errorMessage = "Jenis produk belum didukung ProductDAO.";
         return false;
     }
 
-    private void fill(PreparedStatement stmt, Product p) throws SQLException {
+    private void fillStatement(PreparedStatement stmt, Product p) throws SQLException {
         if (p instanceof Laptop) {
             stmt.setString(1, "LAPTOP");
         } else if (p instanceof PrebuiltPC) {
@@ -192,29 +162,26 @@ public class ProductDAO implements GenericDAO<Product> {
         }
     }
 
-    private Product map(ResultSet rs) throws SQLException {
+    private Product mapResult(ResultSet rs) throws SQLException {
+        String category = rs.getString("category");
         Product p;
-        switch (rs.getString("category")) {
-            case "LAPTOP":
-                p = new Laptop();
-                break;
-            case "PREBUILT":
-                p = new PrebuiltPC();
-                break;
-            case "PERIPHERAL":
-                p = new Peripheral();
-                break;
-            case "PC_PART":
-                PCPart part = createPCPart(rs.getString("part_type"));
-                if (part == null) {
-                    return null;
-                }
-                part.setTdpWatt(rs.getInt("tdp_watt"));
-                p = part;
-                break;
-            default:
+        if ("LAPTOP".equals(category)) {
+            p = new Laptop();
+        } else if ("PREBUILT".equals(category)) {
+            p = new PrebuiltPC();
+        } else if ("PERIPHERAL".equals(category)) {
+            p = new Peripheral();
+        } else if ("PC_PART".equals(category)) {
+            PCPart part = createPCPart(rs.getString("part_type"));
+            if (part == null) {
                 return null;
+            }
+            part.setTdpWatt(rs.getInt("tdp_watt"));
+            p = part;
+        } else {
+            return null;
         }
+
         p.setId(rs.getInt("id"));
         p.setName(rs.getString("name"));
         p.setDescription(rs.getString("description"));
@@ -231,120 +198,28 @@ public class ProductDAO implements GenericDAO<Product> {
         if (partType == null) {
             return null;
         }
-        switch (partType.trim().toUpperCase()) {
-            case "CPU":
-                return new CPU();
-            case "MOTHERBOARD":
-                return new Motherboard();
-            case "RAM":
-                return new RAM();
-            case "GPU":
-                return new GPU();
-            case "STORAGE":
-                return new Storage();
-            case "PSU":
-                return new PSU();
-            case "CASING":
-                return new Casing();
-            case "CPU COOLER":
-            case "CPUCOOLER":
-            case "CPU_COOLER":
-                return new CPUCooler();
-            default:
-                return null;
+        String type = partType.trim().toUpperCase();
+        if ("CPU".equals(type)) {
+            return new CPU();
+        } else if ("MOTHERBOARD".equals(type)) {
+            return new Motherboard();
+        } else if ("RAM".equals(type)) {
+            return new RAM();
+        } else if ("GPU".equals(type)) {
+            return new GPU();
+        } else if ("STORAGE".equals(type)) {
+            return new Storage();
+        } else if ("PSU".equals(type)) {
+            return new PSU();
+        } else if ("CASING".equals(type)) {
+            return new Casing();
+        } else if ("CPU COOLER".equals(type) || "CPUCOOLER".equals(type) || "CPU_COOLER".equals(type)) {
+            return new CPUCooler();
         }
+        return null;
     }
 
-    private void insertPartSpecs(Connection conn, PCPart part) throws SQLException {
-        ArrayList<String> specs = part.getCompatibilitySpecs();
-        if (specs == null || specs.isEmpty()) {
-            return;
-        }
-        String sql = "INSERT INTO part_specs (product_id, spec_key, spec_value) VALUES (?, ?, ?)";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            boolean hasBatch = false;
-            for (String entry : specs) {
-                if (entry == null) {
-                    continue;
-                }
-                int eq = entry.indexOf('=');
-                if (eq <= 0 || eq >= entry.length() - 1) {
-                    continue;
-                }
-                String key = entry.substring(0, eq).trim().toLowerCase();
-                String value = entry.substring(eq + 1).trim();
-                if (key.isEmpty() || value.isEmpty()) {
-                    continue;
-                }
-                stmt.setInt(1, part.getId());
-                stmt.setString(2, key);
-                stmt.setString(3, value);
-                stmt.addBatch();
-                hasBatch = true;
-            }
-            if (hasBatch) {
-                stmt.executeBatch();
-            }
-        }
-    }
-
-    private void deletePartSpecs(Connection conn, int productId) throws SQLException {
-        String sql = "DELETE FROM part_specs WHERE product_id = ?";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, productId);
-            stmt.executeUpdate();
-        }
-    }
-
-    private void loadPartSpecs(Connection conn, PCPart part) throws SQLException {
-        String sql = "SELECT spec_key, spec_value FROM part_specs WHERE product_id = ? ORDER BY id";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, part.getId());
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    applyPartSpec(part, rs.getString("spec_key"), rs.getString("spec_value"));
-                }
-            }
-        }
-    }
-
-    private void applyPartSpec(PCPart part, String key, String value) {
-        if (key == null || value == null) {
-            return;
-        }
-        String normalizedKey = key.trim().toLowerCase();
-        if (part instanceof CPU && "socket".equals(normalizedKey)) {
-            ((CPU) part).setSocket(value);
-        } else if (part instanceof Motherboard) {
-            Motherboard mobo = (Motherboard) part;
-            if ("socket".equals(normalizedKey)) {
-                mobo.addSupportedSocket(value);
-            } else if ("ramtype".equals(normalizedKey)) {
-                mobo.addSupportedRamType(value);
-            } else if ("formfactor".equals(normalizedKey)) {
-                mobo.addSupportedFormFactor(value);
-            }
-        } else if (part instanceof RAM && "ramtype".equals(normalizedKey)) {
-            ((RAM) part).setRamType(value);
-        } else if (part instanceof Casing && "formfactor".equals(normalizedKey)) {
-            ((Casing) part).addSupportedFormFactor(value);
-        } else if (part instanceof CPUCooler && "socket".equals(normalizedKey)) {
-            ((CPUCooler) part).addSupportedSocket(value);
-        }
-    }
-
-    private void rollbackQuietly(Connection conn) {
-        try {
-            if (conn != null && !conn.getAutoCommit()) {
-                conn.rollback();
-            }
-        } catch (SQLException ignored) {
-        }
-    }
-
-    // ---- operasi stok, dipakai StoreService di dalam satu transaksi ----
-
-    // stok dikurangi hanya jika cukup, jadi tidak bisa menjadi negatif
+    // operasi stok, dipakai StoreService di dalam satu transaksi
     public boolean reduceStock(Connection conn, int productId, int quantity) throws SQLException {
         String sql = "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {

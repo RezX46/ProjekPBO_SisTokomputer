@@ -6,8 +6,12 @@ import java.util.List;
 public class CashTransactionDAO implements GenericDAO<CashTransaction> {
     private String errorMessage;
 
+    public CashTransactionDAO() {
+        this.errorMessage = null;
+    }
+
     public String getErrorMessage() {
-        return errorMessage;
+        return this.errorMessage;
     }
 
     @Override
@@ -16,12 +20,12 @@ public class CashTransactionDAO implements GenericDAO<CashTransaction> {
             insert(conn, tx);
             return true;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
 
-    // versi untuk dipakai di dalam transaksi StoreService
+    // dipakai di dalam transaksi StoreService
     public void insert(Connection conn, CashTransaction tx) throws SQLException {
         if (tx.getCreatedAt() == null) {
             tx.setCreatedAt(LocalDateTime.now());
@@ -48,15 +52,17 @@ public class CashTransactionDAO implements GenericDAO<CashTransaction> {
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
             try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next() ? map(rs) : null;
+                if (rs.next()) {
+                    return mapResult(rs);
+                }
             }
+            return null;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return null;
         }
     }
 
-    // terbaru di atas
     @Override
     public List<CashTransaction> findAll() {
         List<CashTransaction> list = new ArrayList<>();
@@ -65,10 +71,10 @@ public class CashTransactionDAO implements GenericDAO<CashTransaction> {
                 PreparedStatement stmt = conn.prepareStatement(sql);
                 ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                list.add(map(rs));
+                list.add(mapResult(rs));
             }
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
         }
         return list;
     }
@@ -84,7 +90,7 @@ public class CashTransactionDAO implements GenericDAO<CashTransaction> {
             stmt.setInt(4, tx.getId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
@@ -97,56 +103,64 @@ public class CashTransactionDAO implements GenericDAO<CashTransaction> {
             stmt.setInt(1, id);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return false;
         }
     }
 
-    // saldo kas saat ini = semua pemasukan dikurangi semua pengeluaran (termasuk modal awal)
+    // saldo kas saat ini = semua pemasukan dikurangi pengeluaran (termasuk modal
+    // awal)
     public double getBalance() {
-        return scalar("SELECT COALESCE(SUM(amount), 0) FROM cash_transactions");
+        return queryScalar("SELECT COALESCE(SUM(amount), 0) FROM cash_transactions");
     }
 
     public double getBalance(Connection conn) throws SQLException {
-        return scalar(conn, "SELECT COALESCE(SUM(amount), 0) FROM cash_transactions");
+        return queryScalar(conn, "SELECT COALESCE(SUM(amount), 0) FROM cash_transactions");
     }
 
     // pemasukan hasil usaha, modal awal tidak dihitung sebagai pemasukan
     public double getTotalIncome() {
-        return scalar("SELECT COALESCE(SUM(amount), 0) FROM cash_transactions "
+        return queryScalar("SELECT COALESCE(SUM(amount), 0) FROM cash_transactions "
                 + "WHERE amount > 0 AND type <> 'MODAL_AWAL'");
     }
 
     public double getTotalExpense() {
-        return scalar("SELECT COALESCE(SUM(-amount), 0) FROM cash_transactions WHERE amount < 0");
+        return queryScalar("SELECT COALESCE(SUM(-amount), 0) FROM cash_transactions WHERE amount < 0");
     }
 
     public double getNetProfit() {
         return getTotalIncome() - getTotalExpense();
     }
 
-    private double scalar(String sql) {
+    private double queryScalar(String sql) {
         try (Connection conn = DatabaseConnection.getConnection()) {
-            return scalar(conn, sql);
+            return queryScalar(conn, sql);
         } catch (SQLException e) {
-            errorMessage = e.getMessage();
+            this.errorMessage = e.getMessage();
             return 0;
         }
     }
 
-    private double scalar(Connection conn, String sql) throws SQLException {
+    private double queryScalar(Connection conn, String sql) throws SQLException {
         try (PreparedStatement stmt = conn.prepareStatement(sql);
                 ResultSet rs = stmt.executeQuery()) {
-            return rs.next() ? rs.getDouble(1) : 0;
+            if (rs.next()) {
+                return rs.getDouble(1);
+            }
+            return 0;
         }
     }
 
-    private CashTransaction map(ResultSet rs) throws SQLException {
+    private CashTransaction mapResult(ResultSet rs) throws SQLException {
         CashTransaction tx = new CashTransaction(rs.getString("type"), rs.getDouble("amount"),
                 rs.getString("notes"));
         tx.setId(rs.getInt("id"));
         Timestamp created = rs.getTimestamp("created_at");
-        tx.setCreatedAt(created == null ? null : created.toLocalDateTime());
+        if (created == null) {
+            tx.setCreatedAt(null);
+        } else {
+            tx.setCreatedAt(created.toLocalDateTime());
+        }
         return tx;
     }
 }

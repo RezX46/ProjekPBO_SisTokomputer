@@ -1,5 +1,3 @@
-import java.util.ArrayList;
-
 public class Storage extends PCPart {
 
     public Storage() {
@@ -14,12 +12,5 @@ public class Storage extends PCPart {
     @Override
     public String getPartType() {
         return "Storage";
-    }
-
-    @Override
-    public ArrayList<String> getCompatibilitySpecs() {
-        ArrayList<String> specs = new ArrayList<>();
-        specs.add("tdp=" + getTdpWatt());
-        return specs;
     }
 }

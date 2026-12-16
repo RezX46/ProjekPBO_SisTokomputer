@@ -6,42 +6,65 @@ public class Voucher {
     private int id;
     private String code;
     private double discountPercent;
-    private LocalDateTime expiresAt; // null = tanpa batas waktu
+    private LocalDateTime expiresAt;
     private boolean active;
 
     public Voucher() {
+        this.id = 0;
+        this.code = "";
+        this.discountPercent = 0;
+        this.expiresAt = null;
         this.active = true;
     }
 
     public Voucher(int id, String code, double discountPercent, LocalDateTime expiresAt) {
         this.id = id;
-        setCode(code);
-        setDiscountPercent(discountPercent);
+        if (code == null) {
+            this.code = "";
+        } else {
+            this.code = code.trim().toUpperCase();
+        }
+        if (discountPercent < 0) {
+            this.discountPercent = 0;
+        } else if (discountPercent > 100) {
+            this.discountPercent = 100;
+        } else {
+            this.discountPercent = discountPercent;
+        }
         this.expiresAt = expiresAt;
         this.active = true;
     }
 
-    // helper cepat durasi 30 atau 60 detik dari sekarang)
+    // helper cepat membuat voucher berdurasi detik dari sekarang
     public static Voucher createWithDuration(String code, double discountPercent, int durationSeconds) {
-        LocalDateTime expiry = durationSeconds > 0 ? LocalDateTime.now().plusSeconds(durationSeconds) : null;
+        LocalDateTime expiry = null;
+        if (durationSeconds > 0) {
+            expiry = LocalDateTime.now().plusSeconds(durationSeconds);
+        }
         return new Voucher(0, code, discountPercent, expiry);
     }
 
     public boolean isExpired() {
-        return expiresAt != null && LocalDateTime.now().isAfter(expiresAt);
+        if (this.expiresAt == null) {
+            return false;
+        }
+        return LocalDateTime.now().isAfter(this.expiresAt);
     }
 
     public long getRemainingSeconds() {
-        if (!active || expiresAt == null) {
+        if (!this.active || this.expiresAt == null) {
             return 0;
         }
-        long seconds = Duration.between(LocalDateTime.now(), expiresAt).getSeconds();
-        return Math.max(0, seconds);
+        long millis = Duration.between(LocalDateTime.now(), this.expiresAt).toMillis();
+        if (millis <= 0) {
+            return 0;
+        }
+        return (millis + 999) / 1000;
     }
 
-    // null jika voucher bisa dipakai, selain itu berisi alasan penolakan
+    // mengembalikan null jika voucher valid, selain itu alasan tidak berlaku
     public String getInvalidReason() {
-        if (!active) {
+        if (!this.active) {
             return "Voucher tidak aktif.";
         }
         if (isExpired()) {
@@ -58,12 +81,18 @@ public class Voucher {
         if (!isValid() || subtotal <= 0) {
             return 0;
         }
-        double discount = subtotal * (discountPercent / 100.0);
-        return Math.max(0, Math.min(discount, subtotal));
+        double discount = subtotal * (this.discountPercent / 100.0);
+        if (discount < 0) {
+            return 0;
+        }
+        if (discount > subtotal) {
+            return subtotal;
+        }
+        return discount;
     }
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
     public void setId(int id) {
@@ -71,15 +100,19 @@ public class Voucher {
     }
 
     public String getCode() {
-        return code;
+        return this.code;
     }
 
     public void setCode(String code) {
-        this.code = (code == null) ? "" : code.trim().toUpperCase();
+        if (code == null) {
+            this.code = "";
+        } else {
+            this.code = code.trim().toUpperCase();
+        }
     }
 
     public double getDiscountPercent() {
-        return discountPercent;
+        return this.discountPercent;
     }
 
     public void setDiscountPercent(double discountPercent) {
@@ -93,7 +126,7 @@ public class Voucher {
     }
 
     public LocalDateTime getExpiresAt() {
-        return expiresAt;
+        return this.expiresAt;
     }
 
     public void setExpiresAt(LocalDateTime expiresAt) {
@@ -101,7 +134,7 @@ public class Voucher {
     }
 
     public boolean isActive() {
-        return active;
+        return this.active;
     }
 
     public void setActive(boolean active) {
@@ -110,7 +143,16 @@ public class Voucher {
 
     @Override
     public String toString() {
-        String status = isValid() ? (expiresAt == null ? "Aktif" : "Sisa " + getRemainingSeconds() + " dtk") : "Habis";
-        return code + " (" + String.format("%.0f", discountPercent) + "% | " + status + ")";
+        String status;
+        if (isValid()) {
+            if (this.expiresAt == null) {
+                status = "Aktif";
+            } else {
+                status = "Sisa " + getRemainingSeconds() + " dtk";
+            }
+        } else {
+            status = "Habis";
+        }
+        return this.code + " (" + String.format("%.0f", this.discountPercent) + "% | " + status + ")";
     }
 }

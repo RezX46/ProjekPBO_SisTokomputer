@@ -1,0 +1,8 @@
+# Folder hasil kompilasi
+out/
+*.class
+
+# File tes sementara
+src/TesDatabase.java
+src/TesSesi4.java
+

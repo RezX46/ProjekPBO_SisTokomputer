@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
     balance DECIMAL(15,2) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
--- Satu tabel untuk semua produk, kolom yang tidak dipakai bernilai NULL
+-- Satu tabel untuk semua produk, kolom part_type & tdp_watt khusus PC_PART
 CREATE TABLE IF NOT EXISTS products (
     id INT AUTO_INCREMENT PRIMARY KEY,
     category ENUM('LAPTOP','PREBUILT','PERIPHERAL','PC_PART') NOT NULL,
@@ -23,18 +23,8 @@ CREATE TABLE IF NOT EXISTS products (
     stock INT NOT NULL DEFAULT 0,
     discount_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
     active BOOLEAN NOT NULL DEFAULT TRUE,
-    -- Khusus PC Part
     part_type VARCHAR(30),
     tdp_watt INT
-) ENGINE=InnoDB;
-
--- Spek kompatibilitas part, mis. socket=AM5 (boleh lebih dari satu per key)
-CREATE TABLE IF NOT EXISTS part_specs (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    product_id INT NOT NULL,
-    spec_key VARCHAR(50) NOT NULL,
-    spec_value VARCHAR(50) NOT NULL,
-    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS vouchers (
@@ -53,7 +43,6 @@ CREATE TABLE IF NOT EXISTS orders (
     discount_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
     voucher_code VARCHAR(30),
     include_assembly BOOLEAN NOT NULL DEFAULT FALSE,
-    has_compatibility_warning BOOLEAN NOT NULL DEFAULT FALSE,
     status ENUM('DIPROSES','DITERIMA','DITOLAK') NOT NULL DEFAULT 'DIPROSES',
     notes VARCHAR(255),
     FOREIGN KEY (customer_id) REFERENCES users(id),
@@ -105,33 +94,17 @@ INSERT IGNORE INTO products (id, category, name, description, item_condition, se
 
 -- PC Part
 INSERT IGNORE INTO products (id, category, name, description, item_condition, selling_price, cost_price, stock, discount_percent, active, part_type, tdp_watt) VALUES
-(10, 'PC_PART', 'AMD Ryzen 5 7600', '', 'BARU', 3500000, 3100000, 8, 0, TRUE, 'CPU', 65),
-(11, 'PC_PART', 'Intel Core i5-14400F', '', 'BARU', 3300000, 2900000, 8, 0, TRUE, 'CPU', 65),
-(12, 'PC_PART', 'Motherboard B650 AM5 DDR5 mATX', '', 'BARU', 2200000, 1900000, 6, 0, TRUE, 'Motherboard', 0),
-(13, 'PC_PART', 'Motherboard H610 LGA1700 DDR4 ATX', '', 'BARU', 1400000, 1150000, 6, 0, TRUE, 'Motherboard', 0),
-(14, 'PC_PART', 'RAM 16GB DDR5 6000MHz', '', 'BARU', 1100000, 900000, 12, 0, TRUE, 'RAM', 5),
-(15, 'PC_PART', 'RAM 16GB DDR4 3200MHz', '', 'BARU', 650000, 520000, 12, 0, TRUE, 'RAM', 5),
-(16, 'PC_PART', 'NVIDIA RTX 4060', '', 'BARU', 5200000, 4600000, 4, 0, TRUE, 'GPU', 115),
-(17, 'PC_PART', 'AMD RX 7600', '', 'BARU', 4300000, 3800000, 4, 0, TRUE, 'GPU', 165),
-(18, 'PC_PART', 'SSD NVMe 1TB', '', 'BARU', 1100000, 900000, 15, 0, TRUE, 'Storage', 5),
-(19, 'PC_PART', 'PSU 500W 80+ Gold', '', 'BARU', 900000, 720000, 8, 0, TRUE, 'PSU', 500),
-(20, 'PC_PART', 'PSU 650W 80+ Bronze', '', 'BARU', 850000, 680000, 8, 0, TRUE, 'PSU', 650),
-(21, 'PC_PART', 'Casing Mid-Tower ATX (Include 3 Fan)', '', 'BARU', 750000, 600000, 6, 0, TRUE, 'Casing', 0),
-(22, 'PC_PART', 'CPU Cooler AM5', '', 'BARU', 300000, 220000, 10, 0, TRUE, 'CPU Cooler', 150),
-(23, 'PC_PART', 'CPU Cooler Universal AM4/AM5/LGA1700', '', 'BARU', 400000, 300000, 10, 0, TRUE, 'CPU Cooler', 180);
-
-INSERT IGNORE INTO part_specs (id, product_id, spec_key, spec_value) VALUES
-(1, 10, 'socket', 'AM5'), (2, 10, 'tdp', '65'),
-(3, 11, 'socket', 'LGA1700'), (4, 11, 'tdp', '65'),
-(5, 12, 'socket', 'AM5'), (6, 12, 'ramtype', 'DDR5'), (7, 12, 'formfactor', 'MATX'), (8, 12, 'tdp', '0'),
-(9, 13, 'socket', 'LGA1700'), (10, 13, 'ramtype', 'DDR4'), (11, 13, 'formfactor', 'ATX'), (12, 13, 'formfactor', 'MATX'), (13, 13, 'tdp', '0'),
-(14, 14, 'ramtype', 'DDR5'), (15, 14, 'tdp', '5'),
-(16, 15, 'ramtype', 'DDR4'), (17, 15, 'tdp', '5'),
-(18, 16, 'tdp', '115'),
-(19, 17, 'tdp', '165'),
-(20, 18, 'tdp', '5'),
-(21, 19, 'wattage', '500'),
-(22, 20, 'wattage', '650'),
-(23, 21, 'formfactor', 'ATX'), (24, 21, 'formfactor', 'MATX'), (25, 21, 'formfactor', 'ITX'),
-(26, 22, 'socket', 'AM5'), (27, 22, 'coolingtdp', '150'),
-(28, 23, 'socket', 'AM4'), (29, 23, 'socket', 'AM5'), (30, 23, 'socket', 'LGA1700'), (31, 23, 'coolingtdp', '180');
+(10, 'PC_PART', 'AMD Ryzen 5 7600', 'Socket AM5, 6 Core 12 Thread', 'BARU', 3500000, 3100000, 8, 0, TRUE, 'CPU', 65),
+(11, 'PC_PART', 'Intel Core i5-14400F', 'Socket LGA1700, 10 Core 16 Thread', 'BARU', 3300000, 2900000, 8, 0, TRUE, 'CPU', 65),
+(12, 'PC_PART', 'Motherboard B650 AM5 DDR5 mATX', 'Socket AM5, dukungan RAM DDR5, form factor mATX', 'BARU', 2200000, 1900000, 6, 0, TRUE, 'Motherboard', 30),
+(13, 'PC_PART', 'Motherboard H610 LGA1700 DDR4 ATX', 'Socket LGA1700, dukungan RAM DDR4, form factor ATX', 'BARU', 1400000, 1150000, 6, 0, TRUE, 'Motherboard', 30),
+(14, 'PC_PART', 'RAM 16GB DDR5 6000MHz', 'Dual channel DDR5', 'BARU', 1100000, 900000, 12, 0, TRUE, 'RAM', 5),
+(15, 'PC_PART', 'RAM 16GB DDR4 3200MHz', 'Dual channel DDR4', 'BARU', 650000, 520000, 12, 0, TRUE, 'RAM', 5),
+(16, 'PC_PART', 'NVIDIA RTX 4060', '8GB GDDR6, PCIe 4.0', 'BARU', 5200000, 4600000, 4, 0, TRUE, 'GPU', 115),
+(17, 'PC_PART', 'AMD RX 7600', '8GB GDDR6, PCIe 4.0', 'BARU', 4300000, 3800000, 4, 0, TRUE, 'GPU', 165),
+(18, 'PC_PART', 'SSD NVMe 1TB', 'M.2 PCIe Gen 4', 'BARU', 1100000, 900000, 15, 0, TRUE, 'Storage', 5),
+(19, 'PC_PART', 'PSU 500W 80+ Gold', 'Daya 500W efisiensi 80+ Gold', 'BARU', 900000, 720000, 8, 0, TRUE, 'PSU', 500),
+(20, 'PC_PART', 'PSU 650W 80+ Bronze', 'Daya 650W efisiensi 80+ Bronze', 'BARU', 850000, 680000, 8, 0, TRUE, 'PSU', 650),
+(21, 'PC_PART', 'Casing Mid-Tower ATX (Include 3 Fan)', 'Mendukung ATX, mATX, ITX', 'BARU', 750000, 600000, 6, 0, TRUE, 'Casing', 10),
+(22, 'PC_PART', 'CPU Cooler AM5', 'Tower air cooler khusus AM5', 'BARU', 300000, 220000, 10, 0, TRUE, 'CPU Cooler', 5),
+(23, 'PC_PART', 'CPU Cooler Universal AM4/AM5/LGA1700', 'Tower air cooler universal', 'BARU', 400000, 300000, 10, 0, TRUE, 'CPU Cooler', 5);
