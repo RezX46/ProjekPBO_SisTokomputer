@@ -12,7 +12,7 @@ public class TesSesi4 {
         }
         Customer budi = (Customer) user;
         service.topUp(budi, 5000000);
-        System.out.println("Saldo Budi setelah top-up: Rp" + String.format("%,.0f", budi.getBalance()));
+        System.out.println("Saldo Budi setelah top-up: " + CurrencyFormatter.formatRupiah(budi.getBalance()));
 
         // checkout: Ryzen 5 7600 (id 10) + mouse (id 7), jasa rakit, voucher HEMAT10
         CustomerOrder order = new CustomerOrder(budi.getId(), true, "tes sesi 4");
@@ -40,9 +40,9 @@ public class TesSesi4 {
             System.out.println("Restock: " + service.getErrorMessage());
         }
 
-        System.out.println("Kas toko   : Rp" + String.format("%,.0f", service.getStoreCashBalance()));
-        System.out.println("Pemasukan  : Rp" + String.format("%,.0f", service.getTotalIncome()));
-        System.out.println("Pengeluaran: Rp" + String.format("%,.0f", service.getTotalExpense()));
-        System.out.println("Laba bersih: Rp" + String.format("%,.0f", service.getNetProfit()));
+        System.out.println("Kas toko   : " + CurrencyFormatter.formatRupiah(service.getStoreCashBalance()));
+        System.out.println("Pemasukan  : " + CurrencyFormatter.formatRupiah(service.getTotalIncome()));
+        System.out.println("Pengeluaran: " + CurrencyFormatter.formatRupiah(service.getTotalExpense()));
+        System.out.println("Laba bersih: " + CurrencyFormatter.formatRupiah(service.getNetProfit()));
     }
 }

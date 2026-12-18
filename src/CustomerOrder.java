@@ -82,18 +82,19 @@ public class CustomerOrder {
         int no = 1;
         for (OrderItem item : this.items) {
             sb.append(no).append(". ").append(item.getProductName()).append("\n");
-            sb.append("   ").append(item.getQuantity()).append(" x Rp").append(formatMoney(item.getUnitPrice()));
-            sb.append(" = Rp").append(formatMoney(item.getSubtotal())).append("\n");
+            sb.append("   ").append(item.getQuantity()).append(" x Rp")
+                    .append(CurrencyFormatter.formatNumber(item.getUnitPrice()));
+            sb.append(" = Rp").append(CurrencyFormatter.formatNumber(item.getSubtotal())).append("\n");
             no = no + 1;
         }
 
         sb.append("-------------------------------\n");
         double itemsSubtotal = calculateItemsSubtotal();
         double assemblyFee = this.totalAmount + this.discountAmount - itemsSubtotal;
-        sb.append(formatLine("Subtotal item", "Rp" + formatMoney(itemsSubtotal)));
+        sb.append(formatLine("Subtotal item", "Rp" + CurrencyFormatter.formatNumber(itemsSubtotal)));
 
         if (this.includeAssembly && assemblyFee > 0.005) {
-            sb.append(formatLine("Jasa rakit", "Rp" + formatMoney(assemblyFee)));
+            sb.append(formatLine("Jasa rakit", "Rp" + CurrencyFormatter.formatNumber(assemblyFee)));
         }
 
         if (this.discountAmount > 0) {
@@ -101,10 +102,10 @@ public class CustomerOrder {
             if (this.voucherCode != null && !this.voucherCode.isEmpty()) {
                 label = "Voucher " + this.voucherCode;
             }
-            sb.append(formatLine(label, "-Rp" + formatMoney(this.discountAmount)));
+            sb.append(formatLine(label, "-Rp" + CurrencyFormatter.formatNumber(this.discountAmount)));
         }
 
-        sb.append(formatLine("TOTAL BAYAR", "Rp" + formatMoney(this.totalAmount)));
+        sb.append(formatLine("TOTAL BAYAR", "Rp" + CurrencyFormatter.formatNumber(this.totalAmount)));
         if (STATUS_DITOLAK.equals(this.status)) {
             sb.append("Pesanan ditolak, saldo sudah dikembalikan.\n");
         }
@@ -116,10 +117,6 @@ public class CustomerOrder {
 
     private String formatLine(String label, String value) {
         return String.format("%-18s: %s%n", label, value);
-    }
-
-    private String formatMoney(double value) {
-        return String.format("%,.0f", value);
     }
 
     public int getId() {
@@ -223,6 +220,7 @@ public class CustomerOrder {
 
     @Override
     public String toString() {
-        return "Pesanan #" + this.id + " [" + this.status + "] - Rp" + formatMoney(this.totalAmount);
+        return "Pesanan #" + this.id + " [" + this.status + "] - Rp"
+                + CurrencyFormatter.formatNumber(this.totalAmount);
     }
 }

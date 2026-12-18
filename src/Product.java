@@ -231,6 +231,6 @@ public abstract class Product implements Discountable {
 
     @Override
     public String toString() {
-        return this.name + " [" + this.condition + "] - Rp" + String.format("%,.0f", calculateFinalPrice());
+        return this.name + " [" + this.condition + "] - " + CurrencyFormatter.formatRupiah(calculateFinalPrice());
     }
 }

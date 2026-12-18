@@ -108,10 +108,10 @@ public class CustomPCBuild {
         StringBuilder sb = new StringBuilder();
         sb.append("Custom PC Build (").append(this.selectedParts.size()).append(" part)");
         if (this.includeAssembly) {
-            sb.append(" + Jasa Rakit Rp").append(String.format("%,.0f", this.assemblyFee));
+            sb.append(" + Jasa Rakit ").append(CurrencyFormatter.formatRupiah(this.assemblyFee));
         }
         sb.append(" | Total Watt: ").append(getTotalTdp()).append("W");
-        sb.append(" | Total: Rp").append(String.format("%,.0f", calculateTotalPrice()));
+        sb.append(" | Total: ").append(CurrencyFormatter.formatRupiah(calculateTotalPrice()));
         return sb.toString();
     }
 }

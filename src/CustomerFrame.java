@@ -122,7 +122,7 @@ public class CustomerFrame extends JFrame {
 
     private JPanel buildHeader() {
         JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-        this.balanceLabel.setText("Saldo: " + formatRupiah(this.customer.getBalance()));
+        this.balanceLabel.setText("Saldo: " + CurrencyFormatter.formatRupiah(this.customer.getBalance()));
 
         JButton topUpBtn = new JButton("Top-Up");
         topUpBtn.addActionListener(e -> openTopUpDialog());
@@ -278,7 +278,7 @@ public class CustomerFrame extends JFrame {
                 this.filteredProducts.add(product);
                 this.catalogModel.addRow(new Object[] {
                         product.getName(), product.getDisplayCategory(), product.getCondition(),
-                        formatRupiah(product.calculateFinalPrice()), product.getStock()
+                        CurrencyFormatter.formatRupiah(product.calculateFinalPrice()), product.getStock()
                 });
             }
         }
@@ -337,7 +337,8 @@ public class CustomerFrame extends JFrame {
             int qty = this.cartQty.get(i);
             double lineTotal = product.calculateFinalPrice() * qty;
             subtotal = subtotal + lineTotal;
-            this.cartModel.addRow(new Object[] { product.getName(), qty, formatRupiah(lineTotal) });
+            this.cartModel.addRow(
+                    new Object[] { product.getName(), qty, CurrencyFormatter.formatRupiah(lineTotal) });
         }
         if (this.cartVoucher != null && !this.cartVoucher.isValid()) {
             this.cartVoucher = null;
@@ -347,7 +348,8 @@ public class CustomerFrame extends JFrame {
             discount = this.cartVoucher.calculateDiscount(subtotal);
         }
         double total = Math.max(0, subtotal - discount);
-        this.cartSummaryLabel.setText("Total: " + formatRupiah(total) + " (Diskon: " + formatRupiah(discount) + ")");
+        this.cartSummaryLabel.setText("Total: " + CurrencyFormatter.formatRupiah(total)
+                + " (Diskon: " + CurrencyFormatter.formatRupiah(discount) + ")");
     }
 
     private Voucher validateVoucherInput(JTextField field) {
@@ -452,7 +454,8 @@ public class CustomerFrame extends JFrame {
         }
         double total = Math.max(0, subtotal - discount);
         this.rakitSummaryLabel.setText("Total Watt: " + build.getTotalTdp() + "W | PSU: " + psuInfo
-                + " | Diskon: " + formatRupiah(discount) + " | Total: " + formatRupiah(total));
+                + " | Diskon: " + CurrencyFormatter.formatRupiah(discount)
+                + " | Total: " + CurrencyFormatter.formatRupiah(total));
     }
 
     private void doRakitCheckout() {
@@ -489,7 +492,8 @@ public class CustomerFrame extends JFrame {
                 dateText = order.getCreatedAt().format(DATE_FMT);
             }
             this.historyModel.addRow(new Object[] {
-                    "#" + order.getId(), dateText, formatRupiah(order.getTotalAmount()), order.getStatus()
+                    "#" + order.getId(), dateText,
+                    CurrencyFormatter.formatRupiah(order.getTotalAmount()), order.getStatus()
             });
         }
     }
@@ -514,7 +518,7 @@ public class CustomerFrame extends JFrame {
         try {
             double amount = Double.parseDouble(input.replace(".", "").replace(",", "").trim());
             if (this.service.topUp(this.customer, amount)) {
-                this.balanceLabel.setText("Saldo: " + formatRupiah(this.customer.getBalance()));
+                this.balanceLabel.setText("Saldo: " + CurrencyFormatter.formatRupiah(this.customer.getBalance()));
                 JOptionPane.showMessageDialog(this, "Top-Up berhasil!");
             } else {
                 JOptionPane.showMessageDialog(this, this.service.getErrorMessage());
@@ -542,7 +546,7 @@ public class CustomerFrame extends JFrame {
     private void applyData(List<Product> products, List<CustomerOrder> orderList, User user, boolean refreshRakit) {
         if (user instanceof Customer) {
             this.customer.setBalance(((Customer) user).getBalance());
-            this.balanceLabel.setText("Saldo: " + formatRupiah(this.customer.getBalance()));
+            this.balanceLabel.setText("Saldo: " + CurrencyFormatter.formatRupiah(this.customer.getBalance()));
         }
         this.allProducts = new ArrayList<>(products);
         this.orders = new ArrayList<>(orderList);
@@ -563,10 +567,6 @@ public class CustomerFrame extends JFrame {
         if (this.autoSyncThread != null) {
             this.autoSyncThread.stopSync();
         }
-    }
-
-    private String formatRupiah(double amount) {
-        return "Rp " + String.format("%,.0f", amount);
     }
 
     private DefaultTableModel createTableModel(String[] cols) {
@@ -594,8 +594,8 @@ public class CustomerFrame extends JFrame {
             if (this.part == null) {
                 return "-- Tidak dipilih --";
             }
-            return this.part.getName() + " [" + this.part.getCondition() + "] - Rp "
-                    + String.format("%,.0f", this.part.calculateFinalPrice())
+            return this.part.getName() + " [" + this.part.getCondition() + "] - "
+                    + CurrencyFormatter.formatRupiah(this.part.calculateFinalPrice())
                     + " (" + this.part.getTdpWatt() + "W, Stok: " + this.part.getStock() + ")";
         }
     }

@@ -86,6 +86,6 @@ public class CashTransaction {
         if (this.amount < 0) {
             sign = "-";
         }
-        return this.type + " " + sign + "Rp" + String.format("%,.0f", Math.abs(this.amount));
+        return this.type + " " + sign + "Rp" + CurrencyFormatter.formatNumber(Math.abs(this.amount));
     }
 }

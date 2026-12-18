@@ -234,7 +234,8 @@ public class AdminFrame extends JFrame {
                 this.filteredProducts.add(product);
                 this.prodModel.addRow(new Object[] {
                         product.getId(), product.getName(), product.getDisplayCategory(), product.getCondition(),
-                        formatRupiah(product.getCostPrice()), formatRupiah(product.getSellingPrice()),
+                        CurrencyFormatter.formatRupiah(product.getCostPrice()),
+                        CurrencyFormatter.formatRupiah(product.getSellingPrice()),
                         String.format("%.0f%%", product.getDiscountPercent()), product.getStock()
                 });
             }
@@ -280,7 +281,8 @@ public class AdminFrame extends JFrame {
             return;
         }
         String input = JOptionPane.showInputDialog(this,
-                "Produk: " + product.getName() + "\nHarga modal: " + formatRupiah(product.getCostPrice())
+                "Produk: " + product.getName() + "\nHarga modal: "
+                        + CurrencyFormatter.formatRupiah(product.getCostPrice())
                         + "\nJumlah unit restock:");
         if (input == null || input.trim().isEmpty()) {
             return;
@@ -436,7 +438,7 @@ public class AdminFrame extends JFrame {
                 }
                 this.orderModel.addRow(new Object[] {
                         "#" + order.getId(), findCustomerName(order.getCustomerId()),
-                        dateText, formatRupiah(order.getTotalAmount()), order.getStatus()
+                        dateText, CurrencyFormatter.formatRupiah(order.getTotalAmount()), order.getStatus()
                 });
             }
         }
@@ -566,11 +568,11 @@ public class AdminFrame extends JFrame {
     }
 
     private void refreshCash(double balance, double income, double expense, double profit) {
-        this.headerCashLabel.setText("Kas Toko: " + formatRupiah(balance));
-        this.cashSummaryLabel.setText("Saldo Kas: " + formatRupiah(balance)
-                + " | Pemasukan: " + formatRupiah(income)
-                + " | Pengeluaran: " + formatRupiah(expense)
-                + " | Laba Bersih: " + formatRupiah(profit));
+        this.headerCashLabel.setText("Kas Toko: " + CurrencyFormatter.formatRupiah(balance));
+        this.cashSummaryLabel.setText("Saldo Kas: " + CurrencyFormatter.formatRupiah(balance)
+                + " | Pemasukan: " + CurrencyFormatter.formatRupiah(income)
+                + " | Pengeluaran: " + CurrencyFormatter.formatRupiah(expense)
+                + " | Laba Bersih: " + CurrencyFormatter.formatRupiah(profit));
 
         this.cashModel.setRowCount(0);
         for (CashTransaction tx : this.allCashTx) {
@@ -579,7 +581,8 @@ public class AdminFrame extends JFrame {
                 dateText = tx.getCreatedAt().format(DATE_FMT);
             }
             this.cashModel.addRow(new Object[] {
-                    "#" + tx.getId(), dateText, tx.getType(), formatRupiah(tx.getAmount()), tx.getNotes()
+                    "#" + tx.getId(), dateText, tx.getType(),
+                    CurrencyFormatter.formatRupiah(tx.getAmount()), tx.getNotes()
             });
         }
     }
@@ -658,9 +661,6 @@ public class AdminFrame extends JFrame {
         return "Customer #" + id;
     }
 
-    private String formatRupiah(double amount) {
-        return "Rp " + String.format("%,.0f", amount);
-    }
 
     private DefaultTableModel createTableModel(String[] cols) {
         return new DefaultTableModel(cols, 0) {
