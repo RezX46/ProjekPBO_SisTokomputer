@@ -110,6 +110,7 @@ public class AdminFrame extends JFrame {
         this.cashTable = new JTable(this.cashModel);
 
         setTitle("SisTokomputer - Admin");
+        setIconImage(new ImageIcon("src/logo.png").getImage());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1020, 620);
         setLocationRelativeTo(null);
@@ -699,7 +700,6 @@ public class AdminFrame extends JFrame {
         }
         return "Customer #" + id;
     }
-
 
     private DefaultTableModel createTableModel(String[] cols) {
         return new DefaultTableModel(cols, 0) {

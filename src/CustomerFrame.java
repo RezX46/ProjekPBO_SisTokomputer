@@ -102,6 +102,7 @@ public class CustomerFrame extends JFrame {
         this.historyTable = new JTable(this.historyModel);
 
         setTitle("SisTokomputer - Customer");
+        setIconImage(new ImageIcon("src/logo.png").getImage());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1020, 620);
         setLocationRelativeTo(null);

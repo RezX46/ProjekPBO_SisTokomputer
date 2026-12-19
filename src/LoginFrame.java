@@ -13,14 +13,21 @@ public class LoginFrame extends JFrame {
         this.passwordField = new JPasswordField(15);
 
         setTitle("Login - SisTokomputer");
+        ImageIcon logoIcon = new ImageIcon("src/logo.png");
+        setIconImage(logoIcon.getImage());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(340, 190);
+        setSize(350, 285);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
 
+        JPanel header = new JPanel(new BorderLayout(0, 6));
+        header.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        Image scaledLogo = logoIcon.getImage().getScaledInstance(72, 72, Image.SCALE_SMOOTH);
+        header.add(new JLabel(new ImageIcon(scaledLogo)), BorderLayout.CENTER);
         JLabel title = new JLabel("SisTokomputer", SwingConstants.CENTER);
         title.setFont(new Font("SansSerif", Font.BOLD, 16));
-        add(title, BorderLayout.NORTH);
+        header.add(title, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
         form.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
