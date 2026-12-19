@@ -2,7 +2,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 // voucher promo simpel: kode, persentase diskon, dan batas waktu (detik/menit)
-public class Voucher {
+public class Voucher implements Discountable {
     private int id;
     private String code;
     private double discountPercent;
@@ -77,6 +77,7 @@ public class Voucher {
         return getInvalidReason() == null;
     }
 
+    @Override
     public double calculateDiscount(double subtotal) {
         if (!isValid() || subtotal <= 0) {
             return 0;
@@ -111,10 +112,12 @@ public class Voucher {
         }
     }
 
+    @Override
     public double getDiscountPercent() {
         return this.discountPercent;
     }
 
+    @Override
     public void setDiscountPercent(double discountPercent) {
         if (discountPercent < 0) {
             this.discountPercent = 0;

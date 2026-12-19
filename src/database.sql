@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS products (
     selling_price DECIMAL(15,2) NOT NULL,
     cost_price DECIMAL(15,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
-    discount_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     part_type VARCHAR(30),
     tdp_watt INT
@@ -83,28 +82,28 @@ INSERT IGNORE INTO vouchers (code, discount_percent, expires_at, active) VALUES
 ('PROMO20', 20, '2027-12-31 23:59:59', TRUE);
 
 -- Produk non-part
-INSERT IGNORE INTO products (id, category, name, description, item_condition, selling_price, cost_price, stock, discount_percent, active, part_type, tdp_watt) VALUES
-(1, 'LAPTOP', 'Laptop Ultrabook i5 16GB/512GB', 'Intel Core i5, RAM 16GB, SSD 512GB, layar 14 inch', 'BARU', 9500000, 8500000, 5, 0, TRUE, NULL, NULL),
-(2, 'LAPTOP', 'Laptop Gaming RTX 4060', 'Intel Core i7, RAM 16GB, SSD 512GB, layar 15.6 inch', 'BARU', 16500000, 14500000, 3, 0, TRUE, NULL, NULL),
-(3, 'PREBUILT', 'PC Office Core i3 Gen 12', 'Core i3-12100, RAM 8GB, SSD 256GB', 'BARU', 5500000, 4800000, 4, 0, TRUE, NULL, NULL),
-(4, 'PREBUILT', 'PC Gaming Mid-Range RTX 5060', 'Ryzen 5 7600, RAM 16GB DDR5, SSD 1TB, RTX 5060', 'BARU', 14500000, 12500000, 2, 0, TRUE, NULL, NULL),
-(5, 'PERIPHERAL', 'Monitor 24 inch IPS 75Hz', 'Panel IPS Full HD, HDMI', 'BARU', 1500000, 1200000, 10, 0, TRUE, NULL, NULL),
-(6, 'PERIPHERAL', 'Keyboard Mechanical', 'Switch blue, layout full size', 'BARU', 450000, 350000, 15, 0, TRUE, NULL, NULL),
-(7, 'PERIPHERAL', 'Mouse Gaming', 'Sensor optik 6400 DPI, kabel USB', 'BARU', 250000, 180000, 20, 0, TRUE, NULL, NULL);
+INSERT IGNORE INTO products (id, category, name, description, item_condition, selling_price, cost_price, stock, active, part_type, tdp_watt) VALUES
+(1, 'LAPTOP', 'Laptop Ultrabook i5 16GB/512GB', 'Intel Core i5, RAM 16GB, SSD 512GB, layar 14 inch', 'BARU', 9500000, 8500000, 5, TRUE, NULL, NULL),
+(2, 'LAPTOP', 'Laptop Gaming RTX 4060', 'Intel Core i7, RAM 16GB, SSD 512GB, layar 15.6 inch', 'BARU', 16500000, 14500000, 3, TRUE, NULL, NULL),
+(3, 'PREBUILT', 'PC Office Core i3 Gen 12', 'Core i3-12100, RAM 8GB, SSD 256GB', 'BARU', 5500000, 4800000, 4, TRUE, NULL, NULL),
+(4, 'PREBUILT', 'PC Gaming Mid-Range RTX 5060', 'Ryzen 5 7600, RAM 16GB DDR5, SSD 1TB, RTX 5060', 'BARU', 14500000, 12500000, 2, TRUE, NULL, NULL),
+(5, 'PERIPHERAL', 'Monitor 24 inch IPS 75Hz', 'Panel IPS Full HD, HDMI', 'BARU', 1500000, 1200000, 10, TRUE, NULL, NULL),
+(6, 'PERIPHERAL', 'Keyboard Mechanical', 'Switch blue, layout full size', 'BARU', 450000, 350000, 15, TRUE, NULL, NULL),
+(7, 'PERIPHERAL', 'Mouse Gaming', 'Sensor optik 6400 DPI, kabel USB', 'BARU', 250000, 180000, 20, TRUE, NULL, NULL);
 
 -- PC Part
-INSERT IGNORE INTO products (id, category, name, description, item_condition, selling_price, cost_price, stock, discount_percent, active, part_type, tdp_watt) VALUES
-(10, 'PC_PART', 'AMD Ryzen 5 7600', 'Socket AM5, 6 Core 12 Thread', 'BARU', 3500000, 3100000, 8, 0, TRUE, 'CPU', 65),
-(11, 'PC_PART', 'Intel Core i5-14400F', 'Socket LGA1700, 10 Core 16 Thread', 'BARU', 3300000, 2900000, 8, 0, TRUE, 'CPU', 65),
-(12, 'PC_PART', 'Motherboard B650 AM5 DDR5 mATX', 'Socket AM5, dukungan RAM DDR5, form factor mATX', 'BARU', 2200000, 1900000, 6, 0, TRUE, 'Motherboard', 30),
-(13, 'PC_PART', 'Motherboard H610 LGA1700 DDR4 ATX', 'Socket LGA1700, dukungan RAM DDR4, form factor ATX', 'BARU', 1400000, 1150000, 6, 0, TRUE, 'Motherboard', 30),
-(14, 'PC_PART', 'RAM 16GB DDR5 6000MHz', 'Dual channel DDR5', 'BARU', 1100000, 900000, 12, 0, TRUE, 'RAM', 5),
-(15, 'PC_PART', 'RAM 16GB DDR4 3200MHz', 'Dual channel DDR4', 'BARU', 650000, 520000, 12, 0, TRUE, 'RAM', 5),
-(16, 'PC_PART', 'NVIDIA RTX 4060', '8GB GDDR6, PCIe 4.0', 'BARU', 5200000, 4600000, 4, 0, TRUE, 'GPU', 115),
-(17, 'PC_PART', 'AMD RX 7600', '8GB GDDR6, PCIe 4.0', 'BARU', 4300000, 3800000, 4, 0, TRUE, 'GPU', 165),
-(18, 'PC_PART', 'SSD NVMe 1TB', 'M.2 PCIe Gen 4', 'BARU', 1100000, 900000, 15, 0, TRUE, 'Storage', 5),
-(19, 'PC_PART', 'PSU 500W 80+ Gold', 'Daya 500W efisiensi 80+ Gold', 'BARU', 900000, 720000, 8, 0, TRUE, 'PSU', 500),
-(20, 'PC_PART', 'PSU 650W 80+ Bronze', 'Daya 650W efisiensi 80+ Bronze', 'BARU', 850000, 680000, 8, 0, TRUE, 'PSU', 650),
-(21, 'PC_PART', 'Casing Mid-Tower ATX (Include 3 Fan)', 'Mendukung ATX, mATX, ITX', 'BARU', 750000, 600000, 6, 0, TRUE, 'Casing', 10),
-(22, 'PC_PART', 'CPU Cooler AM5', 'Tower air cooler khusus AM5', 'BARU', 300000, 220000, 10, 0, TRUE, 'CPU Cooler', 5),
-(23, 'PC_PART', 'CPU Cooler Universal AM4/AM5/LGA1700', 'Tower air cooler universal', 'BARU', 400000, 300000, 10, 0, TRUE, 'CPU Cooler', 5);
+INSERT IGNORE INTO products (id, category, name, description, item_condition, selling_price, cost_price, stock, active, part_type, tdp_watt) VALUES
+(10, 'PC_PART', 'AMD Ryzen 5 7600', 'Socket AM5, 6 Core 12 Thread', 'BARU', 3500000, 3100000, 8, TRUE, 'CPU', 65),
+(11, 'PC_PART', 'Intel Core i5-14400F', 'Socket LGA1700, 10 Core 16 Thread', 'BARU', 3300000, 2900000, 8, TRUE, 'CPU', 65),
+(12, 'PC_PART', 'Motherboard B650 AM5 DDR5 mATX', 'Socket AM5, dukungan RAM DDR5, form factor mATX', 'BARU', 2200000, 1900000, 6, TRUE, 'Motherboard', 30),
+(13, 'PC_PART', 'Motherboard H610 LGA1700 DDR4 ATX', 'Socket LGA1700, dukungan RAM DDR4, form factor ATX', 'BARU', 1400000, 1150000, 6, TRUE, 'Motherboard', 30),
+(14, 'PC_PART', 'RAM 16GB DDR5 6000MHz', 'Dual channel DDR5', 'BARU', 1100000, 900000, 12, TRUE, 'RAM', 5),
+(15, 'PC_PART', 'RAM 16GB DDR4 3200MHz', 'Dual channel DDR4', 'BARU', 650000, 520000, 12, TRUE, 'RAM', 5),
+(16, 'PC_PART', 'NVIDIA RTX 4060', '8GB GDDR6, PCIe 4.0', 'BARU', 5200000, 4600000, 4, TRUE, 'GPU', 115),
+(17, 'PC_PART', 'AMD RX 7600', '8GB GDDR6, PCIe 4.0', 'BARU', 4300000, 3800000, 4, TRUE, 'GPU', 165),
+(18, 'PC_PART', 'SSD NVMe 1TB', 'M.2 PCIe Gen 4', 'BARU', 1100000, 900000, 15, TRUE, 'Storage', 5),
+(19, 'PC_PART', 'PSU 500W 80+ Gold', 'Daya 500W efisiensi 80+ Gold', 'BARU', 900000, 720000, 8, TRUE, 'PSU', 500),
+(20, 'PC_PART', 'PSU 650W 80+ Bronze', 'Daya 650W efisiensi 80+ Bronze', 'BARU', 850000, 680000, 8, TRUE, 'PSU', 650),
+(21, 'PC_PART', 'Casing Mid-Tower ATX (Include 3 Fan)', 'Mendukung ATX, mATX, ITX', 'BARU', 750000, 600000, 6, TRUE, 'Casing', 10),
+(22, 'PC_PART', 'CPU Cooler AM5', 'Tower air cooler khusus AM5', 'BARU', 300000, 220000, 10, TRUE, 'CPU Cooler', 5),
+(23, 'PC_PART', 'CPU Cooler Universal AM4/AM5/LGA1700', 'Tower air cooler universal', 'BARU', 400000, 300000, 10, TRUE, 'CPU Cooler', 5);

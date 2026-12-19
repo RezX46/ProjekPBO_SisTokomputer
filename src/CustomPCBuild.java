@@ -84,7 +84,7 @@ public class CustomPCBuild {
     public double calculatePartsSubtotal() {
         double subtotal = 0;
         for (PCPart part : this.selectedParts) {
-            subtotal = subtotal + part.calculateFinalPrice();
+            subtotal = subtotal + part.getSellingPrice();
         }
         return subtotal;
     }

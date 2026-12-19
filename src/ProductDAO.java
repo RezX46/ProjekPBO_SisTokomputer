@@ -5,7 +5,7 @@ import java.util.List;
 // CRUD produk: Laptop, PrebuiltPC, Peripheral, dan PCPart
 public class ProductDAO implements GenericDAO<Product> {
     private static final String COLUMNS = "category, name, description, item_condition, "
-            + "selling_price, cost_price, stock, discount_percent, active, part_type, tdp_watt";
+            + "selling_price, cost_price, stock, active, part_type, tdp_watt";
 
     private String errorMessage;
 
@@ -22,7 +22,7 @@ public class ProductDAO implements GenericDAO<Product> {
         if (!isSupported(product)) {
             return false;
         }
-        String sql = "INSERT INTO products (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO products (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             fillStatement(stmt, product);
@@ -81,12 +81,12 @@ public class ProductDAO implements GenericDAO<Product> {
             return false;
         }
         String sql = "UPDATE products SET category = ?, name = ?, description = ?, item_condition = ?, "
-                + "selling_price = ?, cost_price = ?, stock = ?, discount_percent = ?, active = ?, "
+                + "selling_price = ?, cost_price = ?, stock = ?, active = ?, "
                 + "part_type = ?, tdp_watt = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
             fillStatement(stmt, product);
-            stmt.setInt(12, product.getId());
+            stmt.setInt(11, product.getId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             this.errorMessage = e.getMessage();
@@ -149,16 +149,15 @@ public class ProductDAO implements GenericDAO<Product> {
         stmt.setDouble(5, p.getSellingPrice());
         stmt.setDouble(6, p.getCostPrice());
         stmt.setInt(7, p.getStock());
-        stmt.setDouble(8, p.getDiscountPercent());
-        stmt.setBoolean(9, p.isActive());
+        stmt.setBoolean(8, p.isActive());
 
         if (p instanceof PCPart) {
             PCPart part = (PCPart) p;
-            stmt.setString(10, part.getPartType());
-            stmt.setInt(11, part.getTdpWatt());
+            stmt.setString(9, part.getPartType());
+            stmt.setInt(10, part.getTdpWatt());
         } else {
-            stmt.setNull(10, Types.VARCHAR);
-            stmt.setNull(11, Types.INTEGER);
+            stmt.setNull(9, Types.VARCHAR);
+            stmt.setNull(10, Types.INTEGER);
         }
     }
 
@@ -189,7 +188,6 @@ public class ProductDAO implements GenericDAO<Product> {
         p.setSellingPrice(rs.getDouble("selling_price"));
         p.setCostPrice(rs.getDouble("cost_price"));
         p.setStock(rs.getInt("stock"));
-        p.setDiscountPercent(rs.getDouble("discount_percent"));
         p.setActive(rs.getBoolean("active"));
         return p;
     }

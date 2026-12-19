@@ -84,9 +84,17 @@ public class AdminFrame extends JFrame {
         this.catFilter = new JComboBox<>(CATEGORY_FILTERS);
         this.condFilter = new JComboBox<>(new String[] { "Semua", "BARU", "BEKAS" });
         this.prodModel = createTableModel(new String[] {
-                "ID", "Nama Produk", "Kategori", "Kondisi", "Harga Modal", "Harga Jual", "Diskon", "Stok"
+                "ID", "Nama Produk", "Kategori", "Kondisi", "Harga Modal", "Harga Jual", "Stok"
         });
         this.prodTable = new JTable(this.prodModel);
+        this.prodTable.getColumnModel().getColumn(0).setPreferredWidth(45);
+        this.prodTable.getColumnModel().getColumn(0).setMaxWidth(60);
+        this.prodTable.getColumnModel().getColumn(1).setPreferredWidth(260);
+        this.prodTable.getColumnModel().getColumn(2).setPreferredWidth(165);
+        this.prodTable.getColumnModel().getColumn(3).setPreferredWidth(70);
+        this.prodTable.getColumnModel().getColumn(4).setPreferredWidth(115);
+        this.prodTable.getColumnModel().getColumn(5).setPreferredWidth(115);
+        this.prodTable.getColumnModel().getColumn(6).setPreferredWidth(55);
 
         this.orderFilter = new JComboBox<>(new String[] { "Semua", "DIPROSES", "DITERIMA", "DITOLAK" });
         this.orderModel = createTableModel(new String[] { "No.", "Customer", "Tanggal", "Total", "Status" });
@@ -223,12 +231,19 @@ public class AdminFrame extends JFrame {
     // ==================== PRODUK & RESTOCK ====================
 
     private void applyProductFilter() {
+        int prevId = -1;
+        int currentRow = this.prodTable.getSelectedRow();
+        if (currentRow >= 0 && currentRow < this.filteredProducts.size()) {
+            prevId = this.filteredProducts.get(currentRow).getId();
+        }
+
         String query = this.searchField.getText();
         String cat = (String) this.catFilter.getSelectedItem();
         String cond = (String) this.condFilter.getSelectedItem();
 
         this.filteredProducts = new ArrayList<>();
         this.prodModel.setRowCount(0);
+        int selectedRow = -1;
         for (Product product : this.allProducts) {
             if (product.matchesFilter(query, cat, cond)) {
                 this.filteredProducts.add(product);
@@ -236,9 +251,15 @@ public class AdminFrame extends JFrame {
                         product.getId(), product.getName(), product.getDisplayCategory(), product.getCondition(),
                         CurrencyFormatter.formatRupiah(product.getCostPrice()),
                         CurrencyFormatter.formatRupiah(product.getSellingPrice()),
-                        String.format("%.0f%%", product.getDiscountPercent()), product.getStock()
+                        product.getStock()
                 });
+                if (product.getId() == prevId) {
+                    selectedRow = this.filteredProducts.size() - 1;
+                }
             }
+        }
+        if (selectedRow >= 0) {
+            this.prodTable.setRowSelectionInterval(selectedRow, selectedRow);
         }
     }
 
@@ -308,7 +329,6 @@ public class AdminFrame extends JFrame {
         JComboBox<String> condCb = new JComboBox<>(new String[] { "BARU", "BEKAS" });
         JTextField costField = new JTextField("0");
         JTextField sellField = new JTextField("0");
-        JTextField discField = new JTextField("0");
         JTextField stockField = new JTextField("0");
         JTextField tdpField = new JTextField("0");
 
@@ -325,11 +345,10 @@ public class AdminFrame extends JFrame {
             condCb.setSelectedItem(existing.getCondition());
             costField.setText(String.format("%.0f", existing.getCostPrice()));
             sellField.setText(String.format("%.0f", existing.getSellingPrice()));
-            discField.setText(String.format("%.0f", existing.getDiscountPercent()));
             stockField.setText(String.valueOf(existing.getStock()));
         }
 
-        JPanel form = new JPanel(new GridLayout(9, 2, 6, 6));
+        JPanel form = new JPanel(new GridLayout(8, 2, 6, 6));
         form.add(new JLabel("Jenis Produk:"));
         form.add(typeCb);
         form.add(new JLabel("Nama Produk:"));
@@ -342,8 +361,6 @@ public class AdminFrame extends JFrame {
         form.add(costField);
         form.add(new JLabel("Harga Jual:"));
         form.add(sellField);
-        form.add(new JLabel("Diskon (%):"));
-        form.add(discField);
         form.add(new JLabel("Stok:"));
         form.add(stockField);
         form.add(new JLabel("Watt (khusus PC Part):"));
@@ -370,8 +387,7 @@ public class AdminFrame extends JFrame {
             Product product = buildProduct(productId, (String) typeCb.getSelectedItem(), name,
                     descField.getText().trim(), (String) condCb.getSelectedItem(),
                     Double.parseDouble(sellField.getText().trim()), Double.parseDouble(costField.getText().trim()),
-                    Integer.parseInt(stockField.getText().trim()), Double.parseDouble(discField.getText().trim()),
-                    Integer.parseInt(tdpField.getText().trim()));
+                    Integer.parseInt(stockField.getText().trim()), Integer.parseInt(tdpField.getText().trim()));
             boolean saved;
             if (isEdit) {
                 saved = this.productDAO.update(product);
@@ -384,47 +400,50 @@ public class AdminFrame extends JFrame {
                 JOptionPane.showMessageDialog(this, this.productDAO.getErrorMessage());
             }
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Pastikan angka harga, diskon, stok, dan watt valid.");
+            JOptionPane.showMessageDialog(this, "Pastikan angka harga, stok, dan watt valid.");
         }
     }
 
     private Product buildProduct(int id, String type, String name, String desc, String cond, double sell, double cost,
-            int stock, double disc, int tdp) {
-        Product product;
+            int stock, int tdp) {
         if ("Laptop".equals(type)) {
-            product = new Laptop(id, name, desc, cond, sell, cost, stock);
+            return new Laptop(id, name, desc, cond, sell, cost, stock);
         } else if ("PC Pre-built".equals(type)) {
-            product = new PrebuiltPC(id, name, desc, cond, sell, cost, stock);
+            return new PrebuiltPC(id, name, desc, cond, sell, cost, stock);
         } else if ("Peripheral".equals(type)) {
-            product = new Peripheral(id, name, desc, cond, sell, cost, stock);
+            return new Peripheral(id, name, desc, cond, sell, cost, stock);
         } else if ("CPU".equals(type)) {
-            product = new CPU(id, name, desc, cond, sell, cost, stock, tdp);
+            return new CPU(id, name, desc, cond, sell, cost, stock, tdp);
         } else if ("Motherboard".equals(type)) {
-            product = new Motherboard(id, name, desc, cond, sell, cost, stock, tdp);
+            return new Motherboard(id, name, desc, cond, sell, cost, stock, tdp);
         } else if ("CPU Cooler".equals(type)) {
-            product = new CPUCooler(id, name, desc, cond, sell, cost, stock, tdp);
+            return new CPUCooler(id, name, desc, cond, sell, cost, stock, tdp);
         } else if ("RAM".equals(type)) {
-            product = new RAM(id, name, desc, cond, sell, cost, stock, tdp);
+            return new RAM(id, name, desc, cond, sell, cost, stock, tdp);
         } else if ("GPU".equals(type)) {
-            product = new GPU(id, name, desc, cond, sell, cost, stock, tdp);
+            return new GPU(id, name, desc, cond, sell, cost, stock, tdp);
         } else if ("Storage".equals(type)) {
-            product = new Storage(id, name, desc, cond, sell, cost, stock, tdp);
+            return new Storage(id, name, desc, cond, sell, cost, stock, tdp);
         } else if ("PSU".equals(type)) {
-            product = new PSU(id, name, desc, cond, sell, cost, stock, tdp);
-        } else {
-            product = new Casing(id, name, desc, cond, sell, cost, stock, tdp);
+            return new PSU(id, name, desc, cond, sell, cost, stock, tdp);
         }
-        product.setDiscountPercent(disc);
-        return product;
+        return new Casing(id, name, desc, cond, sell, cost, stock, tdp);
     }
 
     // ==================== PESANAN, VOUCHER, & KAS ====================
 
     private void applyOrderFilter() {
+        int prevId = -1;
+        int currentRow = this.orderTable.getSelectedRow();
+        if (currentRow >= 0 && currentRow < this.filteredOrders.size()) {
+            prevId = this.filteredOrders.get(currentRow).getId();
+        }
+
         String filter = (String) this.orderFilter.getSelectedItem();
         this.filteredOrders = new ArrayList<>();
         this.orderModel.setRowCount(0);
         int pendingCount = 0;
+        int selectedRow = -1;
 
         for (CustomerOrder order : this.allOrders) {
             if (CustomerOrder.STATUS_DIPROSES.equals(order.getStatus())) {
@@ -440,9 +459,15 @@ public class AdminFrame extends JFrame {
                         "#" + order.getId(), findCustomerName(order.getCustomerId()),
                         dateText, CurrencyFormatter.formatRupiah(order.getTotalAmount()), order.getStatus()
                 });
+                if (order.getId() == prevId) {
+                    selectedRow = this.filteredOrders.size() - 1;
+                }
             }
         }
         this.tabs.setTitleAt(1, "Pesanan (" + pendingCount + ")");
+        if (selectedRow >= 0) {
+            this.orderTable.setRowSelectionInterval(selectedRow, selectedRow);
+        }
     }
 
     private void showOrderDetail() {
@@ -497,8 +522,16 @@ public class AdminFrame extends JFrame {
     }
 
     private void refreshVoucherTable() {
+        int prevId = -1;
+        int currentRow = this.voucherTable.getSelectedRow();
+        if (currentRow >= 0 && currentRow < this.allVouchers.size()) {
+            prevId = this.allVouchers.get(currentRow).getId();
+        }
+
         this.voucherModel.setRowCount(0);
-        for (Voucher voucher : this.allVouchers) {
+        int selectedRow = -1;
+        for (int i = 0; i < this.allVouchers.size(); i++) {
+            Voucher voucher = this.allVouchers.get(i);
             boolean expired = !voucher.isActive() || voucher.isExpired();
             String expText = "Tanpa batas";
             if (voucher.getExpiresAt() != null) {
@@ -520,6 +553,12 @@ public class AdminFrame extends JFrame {
                     voucher.getCode(), String.format("%.0f%%", voucher.getDiscountPercent()),
                     expText, remText, statusText
             });
+            if (voucher.getId() == prevId) {
+                selectedRow = i;
+            }
+        }
+        if (selectedRow >= 0) {
+            this.voucherTable.setRowSelectionInterval(selectedRow, selectedRow);
         }
     }
 

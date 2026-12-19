@@ -1,5 +1,5 @@
 // class induk abstrak untuk seluruh produk hardware
-public abstract class Product implements Discountable {
+public abstract class Product {
     protected int id;
     protected String name;
     protected String description;
@@ -7,7 +7,6 @@ public abstract class Product implements Discountable {
     protected double sellingPrice;
     protected double costPrice;
     protected int stock;
-    protected double discountPercent;
     protected boolean active;
 
     public Product() {
@@ -18,7 +17,6 @@ public abstract class Product implements Discountable {
         this.sellingPrice = 0;
         this.costPrice = 0;
         this.stock = 0;
-        this.discountPercent = 0;
         this.active = true;
     }
 
@@ -51,7 +49,6 @@ public abstract class Product implements Discountable {
         } else {
             this.stock = stock;
         }
-        this.discountPercent = 0;
         this.active = true;
     }
 
@@ -99,16 +96,6 @@ public abstract class Product implements Discountable {
             return this.name + " | " + this.description;
         }
         return this.name + " [" + this.condition + "]";
-    }
-
-    @Override
-    public double calculateFinalPrice() {
-        double discountAmount = this.sellingPrice * (this.discountPercent / 100.0);
-        double finalPrice = this.sellingPrice - discountAmount;
-        if (finalPrice < 0) {
-            return 0;
-        }
-        return finalPrice;
     }
 
     public void addStock(int quantity) {
@@ -205,22 +192,6 @@ public abstract class Product implements Discountable {
         }
     }
 
-    @Override
-    public double getDiscountPercent() {
-        return this.discountPercent;
-    }
-
-    @Override
-    public void setDiscountPercent(double discountPercent) {
-        if (discountPercent < 0) {
-            this.discountPercent = 0;
-        } else if (discountPercent > 100) {
-            this.discountPercent = 100;
-        } else {
-            this.discountPercent = discountPercent;
-        }
-    }
-
     public boolean isActive() {
         return this.active;
     }
@@ -231,6 +202,6 @@ public abstract class Product implements Discountable {
 
     @Override
     public String toString() {
-        return this.name + " [" + this.condition + "] - " + CurrencyFormatter.formatRupiah(calculateFinalPrice());
+        return this.name + " [" + this.condition + "] - " + CurrencyFormatter.formatRupiah(this.sellingPrice);
     }
 }

@@ -121,7 +121,7 @@ public class StoreService {
                     product.getId(),
                     product.getName(),
                     item.getQuantity(),
-                    product.calculateFinalPrice());
+                    product.getSellingPrice());
             items.add(freshItem);
         }
 

@@ -77,6 +77,11 @@ public class CustomerFrame extends JFrame {
         this.condCombo = new JComboBox<>(new String[] { "Semua", "BARU", "BEKAS" });
         this.catalogModel = createTableModel(new String[] { "Nama Produk", "Kategori", "Kondisi", "Harga", "Stok" });
         this.catalogTable = new JTable(this.catalogModel);
+        this.catalogTable.getColumnModel().getColumn(0).setPreferredWidth(220);
+        this.catalogTable.getColumnModel().getColumn(1).setPreferredWidth(150);
+        this.catalogTable.getColumnModel().getColumn(2).setPreferredWidth(65);
+        this.catalogTable.getColumnModel().getColumn(3).setPreferredWidth(105);
+        this.catalogTable.getColumnModel().getColumn(4).setPreferredWidth(45);
 
         this.cartProducts = new ArrayList<>();
         this.cartQty = new ArrayList<>();
@@ -278,7 +283,7 @@ public class CustomerFrame extends JFrame {
                 this.filteredProducts.add(product);
                 this.catalogModel.addRow(new Object[] {
                         product.getName(), product.getDisplayCategory(), product.getCondition(),
-                        CurrencyFormatter.formatRupiah(product.calculateFinalPrice()), product.getStock()
+                        CurrencyFormatter.formatRupiah(product.getSellingPrice()), product.getStock()
                 });
             }
         }
@@ -335,7 +340,7 @@ public class CustomerFrame extends JFrame {
         for (int i = 0; i < this.cartProducts.size(); i++) {
             Product product = this.cartProducts.get(i);
             int qty = this.cartQty.get(i);
-            double lineTotal = product.calculateFinalPrice() * qty;
+            double lineTotal = product.getSellingPrice() * qty;
             subtotal = subtotal + lineTotal;
             this.cartModel.addRow(
                     new Object[] { product.getName(), qty, CurrencyFormatter.formatRupiah(lineTotal) });
@@ -378,7 +383,7 @@ public class CustomerFrame extends JFrame {
         CustomerOrder order = new CustomerOrder(this.customer.getId(), false, "");
         for (int i = 0; i < this.cartProducts.size(); i++) {
             Product p = this.cartProducts.get(i);
-            order.addItem(new OrderItem(p.getId(), p.getName(), this.cartQty.get(i), p.calculateFinalPrice()));
+            order.addItem(new OrderItem(p.getId(), p.getName(), this.cartQty.get(i), p.getSellingPrice()));
         }
         if (this.service.checkoutOrder(this.customer, order, this.cartVoucher)) {
             this.cartProducts.clear();
@@ -465,7 +470,7 @@ public class CustomerFrame extends JFrame {
             PartChoice choice = (PartChoice) combo.getSelectedItem();
             if (choice != null && choice.getPart() != null) {
                 PCPart part = choice.getPart();
-                order.addItem(new OrderItem(part.getId(), part.getName(), 1, part.calculateFinalPrice()));
+                order.addItem(new OrderItem(part.getId(), part.getName(), 1, part.getSellingPrice()));
             }
         }
         if (order.getItems().isEmpty()) {
@@ -595,7 +600,7 @@ public class CustomerFrame extends JFrame {
                 return "-- Tidak dipilih --";
             }
             return this.part.getName() + " [" + this.part.getCondition() + "] - "
-                    + CurrencyFormatter.formatRupiah(this.part.calculateFinalPrice())
+                    + CurrencyFormatter.formatRupiah(this.part.getSellingPrice())
                     + " (" + this.part.getTdpWatt() + "W, Stok: " + this.part.getStock() + ")";
         }
     }
