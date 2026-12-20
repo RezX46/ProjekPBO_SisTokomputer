@@ -5,13 +5,7 @@ import java.util.List;
 public class UserDAO implements GenericDAO<User> {
     private String errorMessage;
 
-    public UserDAO() {
-        this.errorMessage = null;
-    }
-
-    public String getErrorMessage() {
-        return this.errorMessage;
-    }
+    public String getErrorMessage() { return this.errorMessage; }
 
     @Override
     public boolean insert(User user) {
@@ -21,9 +15,7 @@ public class UserDAO implements GenericDAO<User> {
             fillStatement(stmt, user);
             stmt.executeUpdate();
             try (ResultSet keys = stmt.getGeneratedKeys()) {
-                if (keys.next()) {
-                    user.setId(keys.getInt(1));
-                }
+                if (keys.next()) user.setId(keys.getInt(1));
             }
             return true;
         } catch (SQLException e) {
@@ -34,35 +26,26 @@ public class UserDAO implements GenericDAO<User> {
 
     @Override
     public User findById(int id) {
-        String sql = "SELECT * FROM users WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+                PreparedStatement stmt = conn.prepareStatement("SELECT * FROM users WHERE id = ?")) {
             stmt.setInt(1, id);
             try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return mapResult(rs);
-                }
+                return rs.next() ? mapResult(rs) : null;
             }
-            return null;
         } catch (SQLException e) {
             this.errorMessage = e.getMessage();
             return null;
         }
     }
 
-    // dipakai untuk halaman login
     public User login(String username, String password) {
-        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
         try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+                PreparedStatement stmt = conn.prepareStatement("SELECT * FROM users WHERE username = ? AND password = ?")) {
             stmt.setString(1, username);
             stmt.setString(2, password);
             try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return mapResult(rs);
-                }
+                return rs.next() ? mapResult(rs) : null;
             }
-            return null;
         } catch (SQLException e) {
             this.errorMessage = e.getMessage();
             return null;
@@ -72,13 +55,10 @@ public class UserDAO implements GenericDAO<User> {
     @Override
     public List<User> findAll() {
         List<User> list = new ArrayList<>();
-        String sql = "SELECT * FROM users ORDER BY id";
         try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql);
+                PreparedStatement stmt = conn.prepareStatement("SELECT * FROM users ORDER BY id");
                 ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapResult(rs));
-            }
+            while (rs.next()) list.add(mapResult(rs));
         } catch (SQLException e) {
             this.errorMessage = e.getMessage();
         }
@@ -101,9 +81,8 @@ public class UserDAO implements GenericDAO<User> {
 
     @Override
     public boolean delete(int id) {
-        String sql = "DELETE FROM users WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+                PreparedStatement stmt = conn.prepareStatement("DELETE FROM users WHERE id = ?")) {
             stmt.setInt(1, id);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -117,29 +96,20 @@ public class UserDAO implements GenericDAO<User> {
         stmt.setString(2, user.getPassword());
         stmt.setString(3, user.getFullName());
         stmt.setString(4, user.getRole());
-        double balance = 0;
-        if (user instanceof Customer) {
-            balance = ((Customer) user).getBalance();
-        }
-        stmt.setDouble(5, balance);
+        stmt.setDouble(5, user instanceof Customer ? ((Customer) user).getBalance() : 0);
     }
 
     private User mapResult(ResultSet rs) throws SQLException {
         int id = rs.getInt("id");
-        String username = rs.getString("username");
-        String password = rs.getString("password");
-        String fullName = rs.getString("full_name");
-        if ("ADMIN".equals(rs.getString("role"))) {
-            return new Admin(id, username, password, fullName);
-        }
-        return new Customer(id, username, password, fullName, rs.getDouble("balance"));
+        String u = rs.getString("username"), p = rs.getString("password"), n = rs.getString("full_name");
+        return "ADMIN".equals(rs.getString("role"))
+                ? new Admin(id, u, p, n)
+                : new Customer(id, u, p, n, rs.getDouble("balance"));
     }
 
-    // ---- operasi saldo, dipakai StoreService di dalam satu transaksi ----
-
     public boolean deductBalance(Connection conn, int userId, double amount) throws SQLException {
-        String sql = "UPDATE users SET balance = balance - ? WHERE id = ? AND role = 'CUSTOMER' AND balance >= ?";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "UPDATE users SET balance = balance - ? WHERE id = ? AND role = 'CUSTOMER' AND balance >= ?")) {
             stmt.setDouble(1, amount);
             stmt.setInt(2, userId);
             stmt.setDouble(3, amount);
@@ -148,36 +118,29 @@ public class UserDAO implements GenericDAO<User> {
     }
 
     public boolean addBalance(Connection conn, int userId, double amount) throws SQLException {
-        String sql = "UPDATE users SET balance = balance + ? WHERE id = ? AND role = 'CUSTOMER'";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "UPDATE users SET balance = balance + ? WHERE id = ? AND role = 'CUSTOMER'")) {
             stmt.setDouble(1, amount);
             stmt.setInt(2, userId);
             return stmt.executeUpdate() > 0;
         }
     }
 
-    // mengembalikan -1 jika customer tidak ditemukan
     public double getBalance(Connection conn, int userId) throws SQLException {
-        String sql = "SELECT balance FROM users WHERE id = ? AND role = 'CUSTOMER'";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT balance FROM users WHERE id = ? AND role = 'CUSTOMER'")) {
             stmt.setInt(1, userId);
             try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getDouble("balance");
-                }
+                return rs.next() ? rs.getDouble("balance") : -1;
             }
-            return -1;
         }
     }
 
     public boolean usernameExists(String username) {
-        String sql = "SELECT 1 FROM users WHERE username = ?";
         try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement stmt = conn.prepareStatement(sql)) {
+                PreparedStatement stmt = conn.prepareStatement("SELECT 1 FROM users WHERE username = ?")) {
             stmt.setString(1, username);
-            try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next();
-            }
+            try (ResultSet rs = stmt.executeQuery()) { return rs.next(); }
         } catch (SQLException e) {
             this.errorMessage = e.getMessage();
             return false;

@@ -1,112 +1,60 @@
 import java.awt.*;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 // Dashboard Customer: 3 Tab (Katalog & Keranjang, Rakit PC, Riwayat)
-public class CustomerFrame extends JFrame {
+public class CustomerFrame extends BaseFrame {
     private static final String[] PART_SLOTS = {
             "CPU", "Motherboard", "CPU Cooler", "RAM", "GPU", "Storage", "PSU", "Casing"
     };
-    private static final String[] CATEGORY_FILTERS = {
-            "Semua", "Laptop", "PC Pre-built", "Peripheral", "PC Part (Semua)",
-            "CPU", "Motherboard", "CPU Cooler", "RAM", "GPU", "Storage", "PSU", "Casing"
-    };
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
     private Customer customer;
-    private StoreService service;
-    private ProductDAO productDAO;
-    private OrderDAO orderDAO;
-    private UserDAO userDAO;
-    private VoucherDAO voucherDAO;
-    private AutoSyncThread autoSyncThread;
-
-    private JLabel balanceLabel;
-    private ArrayList<Product> allProducts;
-    private ArrayList<Product> filteredProducts;
-    private ArrayList<CustomerOrder> orders;
+    private JLabel balanceLabel = new JLabel();
+    private ArrayList<Product> allProducts = new ArrayList<>();
+    private ArrayList<Product> filteredProducts = new ArrayList<>();
+    private ArrayList<CustomerOrder> orders = new ArrayList<>();
 
     // Tab 1: Katalog & Keranjang
-    private JTextField searchField;
-    private JComboBox<String> catCombo;
-    private JComboBox<String> condCombo;
+    private JTextField searchField = new JTextField(14);
+    private JComboBox<String> catCombo = new JComboBox<>(CATEGORY_FILTERS);
+    private JComboBox<String> condCombo = new JComboBox<>(new String[] { "Semua", "BARU", "BEKAS" });
     private DefaultTableModel catalogModel;
     private JTable catalogTable;
 
-    private ArrayList<Product> cartProducts;
-    private ArrayList<Integer> cartQty;
+    private ArrayList<Product> cartProducts = new ArrayList<>();
+    private ArrayList<Integer> cartQty = new ArrayList<>();
     private DefaultTableModel cartModel;
     private JTable cartTable;
-    private JTextField cartVoucherField;
-    private Voucher cartVoucher;
-    private JLabel cartSummaryLabel;
+    private JTextField cartVoucherField = new JTextField(10);
+    private Voucher cartVoucher = null;
+    private JLabel cartSummaryLabel = new JLabel("Total: Rp 0");
 
     // Tab 2: Rakit PC
-    private ArrayList<JComboBox<PartChoice>> slotCombos;
-    private boolean updatingSlots;
-    private JCheckBox jasaRakitCheck;
-    private JTextField rakitVoucherField;
-    private Voucher rakitVoucher;
-    private JLabel rakitSummaryLabel;
+    private ArrayList<JComboBox<PartChoice>> slotCombos = new ArrayList<>();
+    private boolean updatingSlots = false;
+    private JCheckBox jasaRakitCheck = new JCheckBox("Jasa Rakit (+Rp 150.000)");
+    private JTextField rakitVoucherField = new JTextField(10);
+    private Voucher rakitVoucher = null;
+    private JLabel rakitSummaryLabel = new JLabel("Total Watt: 0W | Total: Rp 0");
 
     // Tab 3: Riwayat
     private DefaultTableModel historyModel;
     private JTable historyTable;
 
     public CustomerFrame(Customer customer) {
+        super("SisTokomputer - Customer");
         this.customer = customer;
-        this.service = new StoreService();
-        this.productDAO = new ProductDAO();
-        this.orderDAO = new OrderDAO();
-        this.userDAO = new UserDAO();
-        this.voucherDAO = new VoucherDAO();
-        this.autoSyncThread = null;
 
-        this.balanceLabel = new JLabel();
-        this.allProducts = new ArrayList<>();
-        this.filteredProducts = new ArrayList<>();
-        this.orders = new ArrayList<>();
-
-        this.searchField = new JTextField(14);
-        this.catCombo = new JComboBox<>(CATEGORY_FILTERS);
-        this.condCombo = new JComboBox<>(new String[] { "Semua", "BARU", "BEKAS" });
         this.catalogModel = createTableModel(new String[] { "Nama Produk", "Kategori", "Kondisi", "Harga", "Stok" });
         this.catalogTable = new JTable(this.catalogModel);
-        this.catalogTable.getColumnModel().getColumn(0).setPreferredWidth(220);
-        this.catalogTable.getColumnModel().getColumn(1).setPreferredWidth(150);
-        this.catalogTable.getColumnModel().getColumn(2).setPreferredWidth(65);
-        this.catalogTable.getColumnModel().getColumn(3).setPreferredWidth(105);
-        this.catalogTable.getColumnModel().getColumn(4).setPreferredWidth(45);
+        setColumnWidths(this.catalogTable, 220, 150, 65, 105, 45);
 
-        this.cartProducts = new ArrayList<>();
-        this.cartQty = new ArrayList<>();
         this.cartModel = createTableModel(new String[] { "Item", "Qty", "Subtotal" });
         this.cartTable = new JTable(this.cartModel);
-        this.cartVoucherField = new JTextField(10);
-        this.cartVoucher = null;
-        this.cartSummaryLabel = new JLabel("Total: Rp 0");
-
-        this.slotCombos = new ArrayList<>();
-        this.updatingSlots = false;
-        this.jasaRakitCheck = new JCheckBox("Jasa Rakit (+Rp 150.000)");
-        this.rakitVoucherField = new JTextField(10);
-        this.rakitVoucher = null;
-        this.rakitSummaryLabel = new JLabel("Total Watt: 0W | Total: Rp 0");
-
         this.historyModel = createTableModel(new String[] { "No. Pesanan", "Tanggal", "Total Bayar", "Status" });
         this.historyTable = new JTable(this.historyModel);
-
-        setTitle("SisTokomputer - Customer");
-        setIconImage(new ImageIcon("src/logo.png").getImage());
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1020, 620);
-        setLocationRelativeTo(null);
-        setLayout(new BorderLayout(5, 5));
 
         add(buildHeader(), BorderLayout.NORTH);
         JTabbedPane tabs = new JTabbedPane();
@@ -115,13 +63,6 @@ public class CustomerFrame extends JFrame {
         tabs.addTab("Riwayat & Struk", buildHistoryTab());
         add(tabs, BorderLayout.CENTER);
 
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                stopThreads();
-            }
-        });
-
         loadAllSync();
         startAutoSync();
     }
@@ -129,12 +70,10 @@ public class CustomerFrame extends JFrame {
     private JPanel buildHeader() {
         JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
         this.balanceLabel.setText("Saldo: " + CurrencyFormatter.formatRupiah(this.customer.getBalance()));
-
         JButton topUpBtn = new JButton("Top-Up");
         topUpBtn.addActionListener(e -> openTopUpDialog());
         JButton logoutBtn = new JButton("Logout");
         logoutBtn.addActionListener(e -> doLogout());
-
         header.add(new JLabel("Customer: " + this.customer.getFullName() + " |"));
         header.add(this.balanceLabel);
         header.add(topUpBtn);
@@ -144,27 +83,12 @@ public class CustomerFrame extends JFrame {
 
     private JPanel buildCatalogTab() {
         JPanel left = new JPanel(new BorderLayout(5, 5));
-        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
-        JButton searchBtn = new JButton("Cari");
-        this.searchField.addActionListener(e -> applyCatalogFilter());
-        searchBtn.addActionListener(e -> applyCatalogFilter());
-        this.catCombo.addActionListener(e -> applyCatalogFilter());
-        this.condCombo.addActionListener(e -> applyCatalogFilter());
-
-        filterPanel.add(new JLabel("Cari:"));
-        filterPanel.add(this.searchField);
-        filterPanel.add(searchBtn);
-        filterPanel.add(new JLabel("Kategori/Part:"));
-        filterPanel.add(this.catCombo);
-        filterPanel.add(new JLabel("Kondisi:"));
-        filterPanel.add(this.condCombo);
-
         JButton addCartBtn = new JButton("Tambah ke Keranjang");
         addCartBtn.addActionListener(e -> addSelectedToCart());
         JPanel leftBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         leftBottom.add(addCartBtn);
-
-        left.add(filterPanel, BorderLayout.NORTH);
+        left.add(buildFilterBar(this.searchField, this.catCombo, this.condCombo, this::applyCatalogFilter),
+                BorderLayout.NORTH);
         left.add(new JScrollPane(this.catalogTable), BorderLayout.CENTER);
         left.add(leftBottom, BorderLayout.SOUTH);
 
@@ -172,7 +96,6 @@ public class CustomerFrame extends JFrame {
         right.add(new JLabel("Keranjang Belanja", SwingConstants.CENTER), BorderLayout.NORTH);
         right.add(new JScrollPane(this.cartTable), BorderLayout.CENTER);
 
-        JPanel cartBottom = new JPanel(new GridLayout(3, 1, 4, 4));
         JPanel cartActionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
         JButton decBtn = new JButton("-1 Qty");
         decBtn.addActionListener(e -> adjustCartQty(-1));
@@ -182,14 +105,10 @@ public class CustomerFrame extends JFrame {
         cartActionPanel.add(remBtn);
 
         JPanel voucherPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
-        JButton applyVoucherBtn = new JButton("Pakai Voucher");
-        applyVoucherBtn.addActionListener(e -> {
+        addVoucherControls(voucherPanel, this.cartVoucherField, () -> {
             this.cartVoucher = validateVoucherInput(this.cartVoucherField);
             refreshCart();
         });
-        voucherPanel.add(new JLabel("Voucher:"));
-        voucherPanel.add(this.cartVoucherField);
-        voucherPanel.add(applyVoucherBtn);
 
         JPanel checkoutPanel = new JPanel(new BorderLayout(6, 0));
         JButton checkoutBtn = new JButton("Checkout");
@@ -197,6 +116,7 @@ public class CustomerFrame extends JFrame {
         checkoutPanel.add(this.cartSummaryLabel, BorderLayout.CENTER);
         checkoutPanel.add(checkoutBtn, BorderLayout.EAST);
 
+        JPanel cartBottom = new JPanel(new GridLayout(3, 1, 4, 4));
         cartBottom.add(cartActionPanel);
         cartBottom.add(voucherPanel);
         cartBottom.add(checkoutPanel);
@@ -214,31 +134,23 @@ public class CustomerFrame extends JFrame {
         panel.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
         JPanel slotsPanel = new JPanel(new GridLayout(PART_SLOTS.length, 2, 10, 8));
-        for (int i = 0; i < PART_SLOTS.length; i++) {
+        for (String slot : PART_SLOTS) {
             JComboBox<PartChoice> combo = new JComboBox<>();
             combo.addActionListener(e -> {
-                if (!this.updatingSlots) {
-                    updateRakitSummary();
-                }
+                if (!this.updatingSlots) updateRakitSummary();
             });
-            slotsPanel.add(new JLabel(PART_SLOTS[i] + ":"));
-            slotsPanel.add(combo);
+            addFormRow(slotsPanel, slot + ":", combo);
             this.slotCombos.add(combo);
         }
         panel.add(slotsPanel, BorderLayout.CENTER);
 
-        JPanel bottom = new JPanel(new GridLayout(3, 1, 5, 5));
         JPanel optRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         this.jasaRakitCheck.addActionListener(e -> updateRakitSummary());
-        JButton applyRakitVoucher = new JButton("Pakai Voucher");
-        applyRakitVoucher.addActionListener(e -> {
+        optRow.add(this.jasaRakitCheck);
+        addVoucherControls(optRow, this.rakitVoucherField, () -> {
             this.rakitVoucher = validateVoucherInput(this.rakitVoucherField);
             updateRakitSummary();
         });
-        optRow.add(this.jasaRakitCheck);
-        optRow.add(new JLabel("Voucher:"));
-        optRow.add(this.rakitVoucherField);
-        optRow.add(applyRakitVoucher);
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 2));
         JButton resetBtn = new JButton("Reset");
@@ -248,11 +160,20 @@ public class CustomerFrame extends JFrame {
         btnRow.add(resetBtn);
         btnRow.add(checkoutBtn);
 
+        JPanel bottom = new JPanel(new GridLayout(3, 1, 5, 5));
         bottom.add(optRow);
         bottom.add(this.rakitSummaryLabel);
         bottom.add(btnRow);
         panel.add(bottom, BorderLayout.SOUTH);
         return panel;
+    }
+
+    private void addVoucherControls(JPanel panel, JTextField field, Runnable onApply) {
+        JButton btn = new JButton("Pakai Voucher");
+        btn.addActionListener(e -> onApply.run());
+        panel.add(new JLabel("Voucher:"));
+        panel.add(field);
+        panel.add(btn);
     }
 
     private JPanel buildHistoryTab() {
@@ -264,39 +185,33 @@ public class CustomerFrame extends JFrame {
         refreshBtn.addActionListener(e -> loadAllSync());
         top.add(receiptBtn);
         top.add(refreshBtn);
-
         panel.add(top, BorderLayout.NORTH);
         panel.add(new JScrollPane(this.historyTable), BorderLayout.CENTER);
         return panel;
     }
 
-    // ==================== KATALOG, KERANJANG, & VOUCHER ====================
+    // ==================== KATALOG, KERANJANG, & CHECKOUT ====================
 
     private void applyCatalogFilter() {
         String query = this.searchField.getText();
         String cat = (String) this.catCombo.getSelectedItem();
         String cond = (String) this.condCombo.getSelectedItem();
-
         this.filteredProducts = new ArrayList<>();
         this.catalogModel.setRowCount(0);
-        for (Product product : this.allProducts) {
-            if (product.matchesFilter(query, cat, cond)) {
-                this.filteredProducts.add(product);
+        for (Product p : this.allProducts) {
+            if (p.matchesFilter(query, cat, cond)) {
+                this.filteredProducts.add(p);
                 this.catalogModel.addRow(new Object[] {
-                        product.getName(), product.getDisplayCategory(), product.getCondition(),
-                        CurrencyFormatter.formatRupiah(product.getSellingPrice()), product.getStock()
+                        p.getName(), p.getDisplayCategory(), p.getCondition(),
+                        CurrencyFormatter.formatRupiah(p.getSellingPrice()), p.getStock()
                 });
             }
         }
     }
 
     private void addSelectedToCart() {
-        int row = this.catalogTable.getSelectedRow();
-        if (row < 0 || row >= this.filteredProducts.size()) {
-            JOptionPane.showMessageDialog(this, "Pilih produk terlebih dahulu.");
-            return;
-        }
-        Product product = this.filteredProducts.get(row);
+        Product product = getSelected(this.catalogTable, this.filteredProducts, "Pilih produk terlebih dahulu.");
+        if (product == null) return;
         if (product.getStock() <= 0) {
             JOptionPane.showMessageDialog(this, "Stok produk habis.");
             return;
@@ -319,13 +234,8 @@ public class CustomerFrame extends JFrame {
 
     private void adjustCartQty(int delta) {
         int row = this.cartTable.getSelectedRow();
-        if (row < 0 || row >= this.cartProducts.size()) {
-            return;
-        }
-        int nextQty = 0;
-        if (delta != 0) {
-            nextQty = this.cartQty.get(row) + delta;
-        }
+        if (row < 0 || row >= this.cartProducts.size()) return;
+        int nextQty = delta == 0 ? 0 : this.cartQty.get(row) + delta;
         if (nextQty <= 0) {
             this.cartProducts.remove(row);
             this.cartQty.remove(row);
@@ -339,30 +249,21 @@ public class CustomerFrame extends JFrame {
         this.cartModel.setRowCount(0);
         double subtotal = 0;
         for (int i = 0; i < this.cartProducts.size(); i++) {
-            Product product = this.cartProducts.get(i);
+            Product p = this.cartProducts.get(i);
             int qty = this.cartQty.get(i);
-            double lineTotal = product.getSellingPrice() * qty;
-            subtotal = subtotal + lineTotal;
-            this.cartModel.addRow(
-                    new Object[] { product.getName(), qty, CurrencyFormatter.formatRupiah(lineTotal) });
+            double lineTotal = p.getSellingPrice() * qty;
+            subtotal += lineTotal;
+            this.cartModel.addRow(new Object[] { p.getName(), qty, CurrencyFormatter.formatRupiah(lineTotal) });
         }
-        if (this.cartVoucher != null && !this.cartVoucher.isValid()) {
-            this.cartVoucher = null;
-        }
-        double discount = 0;
-        if (this.cartVoucher != null) {
-            discount = this.cartVoucher.calculateDiscount(subtotal);
-        }
-        double total = Math.max(0, subtotal - discount);
-        this.cartSummaryLabel.setText("Total: " + CurrencyFormatter.formatRupiah(total)
+        if (this.cartVoucher != null && !this.cartVoucher.isValid()) this.cartVoucher = null;
+        double discount = this.cartVoucher != null ? this.cartVoucher.calculateDiscount(subtotal) : 0;
+        this.cartSummaryLabel.setText("Total: " + CurrencyFormatter.formatRupiah(Math.max(0, subtotal - discount))
                 + " (Diskon: " + CurrencyFormatter.formatRupiah(discount) + ")");
     }
 
     private Voucher validateVoucherInput(JTextField field) {
         String code = field.getText().trim();
-        if (code.isEmpty()) {
-            return null;
-        }
+        if (code.isEmpty()) return null;
         Voucher voucher = this.voucherDAO.findByCode(code);
         if (voucher == null) {
             JOptionPane.showMessageDialog(this, "Kode voucher tidak ditemukan.");
@@ -376,6 +277,17 @@ public class CustomerFrame extends JFrame {
         return voucher;
     }
 
+    private void processCheckout(CustomerOrder order, Voucher voucher, String successLabel, Runnable onSuccess) {
+        if (this.service.checkoutOrder(this.customer, order, voucher)) {
+            onSuccess.run();
+            loadAllSync();
+            JOptionPane.showMessageDialog(this,
+                    successLabel + " berhasil! Pesanan #" + order.getId() + " diproses Admin.");
+        } else {
+            JOptionPane.showMessageDialog(this, this.service.getErrorMessage());
+        }
+    }
+
     private void doCartCheckout() {
         if (this.cartProducts.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Keranjang masih kosong.");
@@ -386,17 +298,13 @@ public class CustomerFrame extends JFrame {
             Product p = this.cartProducts.get(i);
             order.addItem(new OrderItem(p.getId(), p.getName(), this.cartQty.get(i), p.getSellingPrice()));
         }
-        if (this.service.checkoutOrder(this.customer, order, this.cartVoucher)) {
+        processCheckout(order, this.cartVoucher, "Checkout", () -> {
             this.cartProducts.clear();
             this.cartQty.clear();
             this.cartVoucher = null;
             this.cartVoucherField.setText("");
             refreshCart();
-            loadAllSync();
-            JOptionPane.showMessageDialog(this, "Checkout berhasil! Pesanan #" + order.getId() + " diproses Admin.");
-        } else {
-            JOptionPane.showMessageDialog(this, this.service.getErrorMessage());
-        }
+        });
     }
 
     // ==================== RAKIT PC ====================
@@ -408,12 +316,10 @@ public class CustomerFrame extends JFrame {
                 JComboBox<PartChoice> combo = this.slotCombos.get(i);
                 combo.removeAllItems();
                 combo.addItem(new PartChoice(null));
-                for (Product product : this.allProducts) {
-                    if (product instanceof PCPart && product.getStock() > 0) {
-                        PCPart part = (PCPart) product;
-                        if (part.getPartType().equalsIgnoreCase(PART_SLOTS[i])) {
-                            combo.addItem(new PartChoice(part));
-                        }
+                for (Product p : this.allProducts) {
+                    if (p instanceof PCPart && p.getStock() > 0
+                            && ((PCPart) p).getPartType().equalsIgnoreCase(PART_SLOTS[i])) {
+                        combo.addItem(new PartChoice((PCPart) p));
                     }
                 }
             }
@@ -426,9 +332,7 @@ public class CustomerFrame extends JFrame {
     private void resetRakit() {
         this.updatingSlots = true;
         for (JComboBox<PartChoice> combo : this.slotCombos) {
-            if (combo.getItemCount() > 0) {
-                combo.setSelectedIndex(0);
-            }
+            if (combo.getItemCount() > 0) combo.setSelectedIndex(0);
         }
         this.updatingSlots = false;
         this.rakitVoucher = null;
@@ -445,23 +349,15 @@ public class CustomerFrame extends JFrame {
             if (choice != null && choice.getPart() != null) {
                 PCPart part = choice.getPart();
                 build.addPart(part);
-                if (part instanceof PSU) {
-                    psuInfo = ((PSU) part).getWattage() + "W";
-                }
+                if (part.isPSU()) psuInfo = part.getTdpWatt() + "W";
             }
         }
-        if (this.rakitVoucher != null && !this.rakitVoucher.isValid()) {
-            this.rakitVoucher = null;
-        }
+        if (this.rakitVoucher != null && !this.rakitVoucher.isValid()) this.rakitVoucher = null;
         double subtotal = build.calculateTotalPrice();
-        double discount = 0;
-        if (this.rakitVoucher != null) {
-            discount = this.rakitVoucher.calculateDiscount(subtotal);
-        }
-        double total = Math.max(0, subtotal - discount);
+        double discount = this.rakitVoucher != null ? this.rakitVoucher.calculateDiscount(subtotal) : 0;
         this.rakitSummaryLabel.setText("Total Watt: " + build.getTotalTdp() + "W | PSU: " + psuInfo
                 + " | Diskon: " + CurrencyFormatter.formatRupiah(discount)
-                + " | Total: " + CurrencyFormatter.formatRupiah(total));
+                + " | Total: " + CurrencyFormatter.formatRupiah(Math.max(0, subtotal - discount)));
     }
 
     private void doRakitCheckout() {
@@ -478,49 +374,29 @@ public class CustomerFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "Pilih minimal 1 komponen PC.");
             return;
         }
-        if (this.service.checkoutOrder(this.customer, order, this.rakitVoucher)) {
-            resetRakit();
-            loadAllSync();
-            JOptionPane.showMessageDialog(this,
-                    "Checkout rakitan berhasil! Pesanan #" + order.getId() + " diproses Admin.");
-        } else {
-            JOptionPane.showMessageDialog(this, this.service.getErrorMessage());
-        }
+        processCheckout(order, this.rakitVoucher, "Checkout rakitan", this::resetRakit);
     }
 
     // ==================== RIWAYAT, TOP-UP, & SYNC ====================
 
     private void refreshHistory() {
         this.historyModel.setRowCount(0);
-        for (CustomerOrder order : this.orders) {
-            String dateText = "-";
-            if (order.getCreatedAt() != null) {
-                dateText = order.getCreatedAt().format(DATE_FMT);
-            }
+        for (CustomerOrder o : this.orders) {
             this.historyModel.addRow(new Object[] {
-                    "#" + order.getId(), dateText,
-                    CurrencyFormatter.formatRupiah(order.getTotalAmount()), order.getStatus()
+                    "#" + o.getId(), formatDate(o.getCreatedAt()),
+                    CurrencyFormatter.formatRupiah(o.getTotalAmount()), o.getStatus()
             });
         }
     }
 
     private void showSelectedReceipt() {
-        int row = this.historyTable.getSelectedRow();
-        if (row < 0 || row >= this.orders.size()) {
-            JOptionPane.showMessageDialog(this, "Pilih pesanan terlebih dahulu.");
-            return;
-        }
-        JTextArea area = new JTextArea(this.orders.get(row).generateSimpleReceipt(), 16, 40);
-        area.setEditable(false);
-        area.setFont(new Font("Monospaced", Font.PLAIN, 12));
-        JOptionPane.showMessageDialog(this, new JScrollPane(area), "Struk Pesanan", JOptionPane.PLAIN_MESSAGE);
+        CustomerOrder order = getSelected(this.historyTable, this.orders, "Pilih pesanan terlebih dahulu.");
+        if (order != null) showTextDialog("Struk Pesanan", order.generateSimpleReceipt());
     }
 
     private void openTopUpDialog() {
         String input = JOptionPane.showInputDialog(this, "Nominal Top-Up (Rp):");
-        if (input == null || input.trim().isEmpty()) {
-            return;
-        }
+        if (input == null || input.trim().isEmpty()) return;
         try {
             double amount = Double.parseDouble(input.replace(".", "").replace(",", "").trim());
             if (this.service.topUp(this.customer, amount)) {
@@ -558,48 +434,19 @@ public class CustomerFrame extends JFrame {
         this.orders = new ArrayList<>(orderList);
         applyCatalogFilter();
         refreshHistory();
-        if (refreshRakit) {
-            refreshRakitDropdowns();
-        }
-    }
-
-    private void doLogout() {
-        stopThreads();
-        dispose();
-        new LoginFrame().setVisible(true);
-    }
-
-    private void stopThreads() {
-        if (this.autoSyncThread != null) {
-            this.autoSyncThread.stopSync();
-        }
-    }
-
-    private DefaultTableModel createTableModel(String[] cols) {
-        return new DefaultTableModel(cols, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
+        if (refreshRakit) refreshRakitDropdowns();
     }
 
     private static class PartChoice {
         private PCPart part;
 
-        public PartChoice(PCPart part) {
-            this.part = part;
-        }
+        public PartChoice(PCPart part) { this.part = part; }
 
-        public PCPart getPart() {
-            return this.part;
-        }
+        public PCPart getPart() { return this.part; }
 
         @Override
         public String toString() {
-            if (this.part == null) {
-                return "-- Tidak dipilih --";
-            }
+            if (this.part == null) return "-- Tidak dipilih --";
             return this.part.getName() + " [" + this.part.getCondition() + "] - "
                     + CurrencyFormatter.formatRupiah(this.part.getSellingPrice())
                     + " (" + this.part.getTdpWatt() + "W, Stok: " + this.part.getStock() + ")";

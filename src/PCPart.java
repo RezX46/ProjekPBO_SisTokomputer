@@ -1,55 +1,38 @@
-// class induk abstrak untuk semua part PC
-public abstract class PCPart extends Product {
-    protected int tdpWatt;
+// class untuk semua komponen part PC
+public class PCPart extends Product {
+    private String partType;
+    private int tdpWatt;
 
     public PCPart() {
         super();
+        this.partType = "";
         this.tdpWatt = 0;
     }
 
-    public PCPart(int id, String name, String description, String condition,
+    public PCPart(int id, String partType, String name, String description, String condition,
             double sellingPrice, double costPrice, int stock, int tdpWatt) {
         super(id, name, description, condition, sellingPrice, costPrice, stock);
-        if (tdpWatt < 0) {
-            this.tdpWatt = 0;
-        } else {
-            this.tdpWatt = tdpWatt;
-        }
+        setPartType(partType);
+        setTdpWatt(tdpWatt);
     }
 
-    public abstract String getPartType();
-
-    @Override
-    public String getCategory() {
-        return "PC Part";
-    }
+    public String getPartType() { return this.partType; }
+    public void setPartType(String partType) { this.partType = partType == null ? "" : partType.trim(); }
+    public boolean isPSU() { return "PSU".equalsIgnoreCase(this.partType); }
+    public int getTdpWatt() { return this.tdpWatt; }
+    public void setTdpWatt(int tdpWatt) { this.tdpWatt = Math.max(0, tdpWatt); }
 
     @Override
-    public String getDisplayCategory() {
-        return "PC Part (" + getPartType() + ")";
-    }
+    public String getCategory() { return "PC Part"; }
+
+    @Override
+    public String getDisplayCategory() { return "PC Part (" + this.partType + ")"; }
 
     @Override
     public String getSpecSummary() {
-        String summary = this.name + " [" + getPartType() + "]";
-        if (this.tdpWatt > 0) {
-            summary = summary + " | " + this.tdpWatt + "W";
-        }
-        if (this.description != null && !this.description.isEmpty()) {
-            summary = summary + " | " + this.description;
-        }
-        return summary;
-    }
-
-    public int getTdpWatt() {
-        return this.tdpWatt;
-    }
-
-    public void setTdpWatt(int tdpWatt) {
-        if (tdpWatt < 0) {
-            this.tdpWatt = 0;
-        } else {
-            this.tdpWatt = tdpWatt;
-        }
+        String s = this.name + " [" + this.partType + "]";
+        if (this.tdpWatt > 0) s += " | " + this.tdpWatt + "W";
+        if (this.description != null && !this.description.isEmpty()) s += " | " + this.description;
+        return s;
     }
 }

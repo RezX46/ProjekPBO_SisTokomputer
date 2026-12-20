@@ -25,67 +25,24 @@ public class CashTransaction {
         this.createdAt = null;
         this.type = type;
         this.amount = amount;
-        if (notes == null) {
-            this.notes = "";
-        } else {
-            this.notes = notes.trim();
-        }
+        setNotes(notes);
     }
 
-    public boolean isIncome() {
-        return this.amount > 0;
-    }
-
-    public int getId() {
-        return this.id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return this.createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public String getType() {
-        return this.type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public double getAmount() {
-        return this.amount;
-    }
-
-    public void setAmount(double amount) {
-        this.amount = amount;
-    }
-
-    public String getNotes() {
-        return this.notes;
-    }
-
-    public void setNotes(String notes) {
-        if (notes == null) {
-            this.notes = "";
-        } else {
-            this.notes = notes.trim();
-        }
-    }
+    public boolean isIncome() { return this.amount > 0; }
+    public int getId() { return this.id; }
+    public void setId(int id) { this.id = id; }
+    public LocalDateTime getCreatedAt() { return this.createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getType() { return this.type; }
+    public void setType(String type) { this.type = type; }
+    public double getAmount() { return this.amount; }
+    public void setAmount(double amount) { this.amount = amount; }
+    public String getNotes() { return this.notes; }
+    public void setNotes(String notes) { this.notes = notes == null ? "" : notes.trim(); }
 
     @Override
     public String toString() {
-        String sign = "+";
-        if (this.amount < 0) {
-            sign = "-";
-        }
-        return this.type + " " + sign + "Rp" + CurrencyFormatter.formatNumber(Math.abs(this.amount));
+        return this.type + " " + (this.amount < 0 ? "-" : "+") + "Rp"
+                + CurrencyFormatter.formatNumber(Math.abs(this.amount));
     }
 }

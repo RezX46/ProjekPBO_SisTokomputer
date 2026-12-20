@@ -15,64 +15,20 @@ public class OrderItem {
     public OrderItem(int productId, String productName, int quantity, double unitPrice) {
         this.productId = productId;
         this.productName = productName;
-        if (quantity < 0) {
-            this.quantity = 0;
-        } else {
-            this.quantity = quantity;
-        }
-        if (unitPrice < 0) {
-            this.unitPrice = 0;
-        } else {
-            this.unitPrice = unitPrice;
-        }
+        setQuantity(quantity);
+        setUnitPrice(unitPrice);
     }
 
-    public double getSubtotal() {
-        return this.quantity * this.unitPrice;
-    }
-
-    public int getProductId() {
-        return this.productId;
-    }
-
-    public void setProductId(int productId) {
-        this.productId = productId;
-    }
-
-    public String getProductName() {
-        return this.productName;
-    }
-
-    public void setProductName(String productName) {
-        this.productName = productName;
-    }
-
-    public int getQuantity() {
-        return this.quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        if (quantity < 0) {
-            this.quantity = 0;
-        } else {
-            this.quantity = quantity;
-        }
-    }
-
-    public double getUnitPrice() {
-        return this.unitPrice;
-    }
-
-    public void setUnitPrice(double unitPrice) {
-        if (unitPrice < 0) {
-            this.unitPrice = 0;
-        } else {
-            this.unitPrice = unitPrice;
-        }
-    }
+    public double getSubtotal() { return this.quantity * this.unitPrice; }
+    public int getProductId() { return this.productId; }
+    public void setProductId(int productId) { this.productId = productId; }
+    public String getProductName() { return this.productName; }
+    public void setProductName(String productName) { this.productName = productName; }
+    public int getQuantity() { return this.quantity; }
+    public void setQuantity(int quantity) { this.quantity = Math.max(0, quantity); }
+    public double getUnitPrice() { return this.unitPrice; }
+    public void setUnitPrice(double unitPrice) { this.unitPrice = Math.max(0, unitPrice); }
 
     @Override
-    public String toString() {
-        return this.productName + " x" + this.quantity;
-    }
+    public String toString() { return this.productName + " x" + this.quantity; }
 }
